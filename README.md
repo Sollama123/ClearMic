@@ -12,8 +12,9 @@ SwiftUI app + Swift core + C real-time DSP (RNNoise, VAD-based gates, transient 
 |---|---|---|
 | C DSP engine (pipeline, presets, drift control) | Implemented, compiled, tested | 36 Swift tests (`CDSPTests`), CLI `selftest` 13/13 PASS |
 | Swift core (settings, device selection, controller, WAV, calibration, diagnostics) | Implemented, compiled, tested | 68 Swift tests (`ClearMicCoreTests`) |
-| CLI (`clearmic-dsp info / selftest / process / bench`) | Implemented, compiled, tested | `selftest` PASS; `bench` numbers below |
-| SwiftUI app bundle | Implemented, compiled, launched | `xcodebuild` BUILD SUCCEEDED; window rendered + screenshot checked on macOS 27.0.1 |
+| CLI (`clearmic-dsp info / selftest / process / bench / live`) | Implemented, compiled, tested | `selftest` PASS; `bench` numbers below; `live` runs the real capture → virtual-mic graph |
+| SwiftUI app bundle | Implemented, compiled, launched, live audio verified | `xcodebuild` BUILD SUCCEEDED; dashboard shows **Enhancing** with live input (In −54.9 dBFS) routed MacBook Air Microphone → ClearMic Virtual Mic |
+| Live microphone capture (AUHAL input) + in-memory recording | **VERIFIED** (macOS 27.0.1, arm64) | `clearmic-dsp live --seconds 3 --record`: input RMS −51.9 dBFS, 301 frames, 0 underruns, ring fill 1226/1200; recording 3.02 s, original RMS −47.8 dBFS, processed −70.6 dBFS; exit 0 (gate closed = ambient only). A capture bug found by this test is fixed (CODE_AUDIT A11) |
 | Virtual microphone driver (own AudioServerPlugIn, MIT) | Implemented, compiled, host-less tested | `Scripts/test-driver.sh`: 94/94 checks PASS (loads the bundle as a CFPlugIn and drives the vtable) |
 | Driver loaded by `coreaudiod` and listed as an audio device | **VERIFIED** (macOS 27.0.1, arm64) | app's first-launch admin prompt installed the bundled driver; `system_profiler SPAudioDataType` lists **ClearMic Virtual Mic** (2 in / 2 out, 48 kHz, Virtual); `swift Scripts/live-loopback-check.swift` → `LOOPBACK OK` (1 kHz 0.25 tone in → peak 0.250 out, silent when idle); dashboard showed **Enhancing** |
 | Call apps (Zoom / Meet / Discord / Teams) recording from ClearMic Virtual Mic | **NOT VERIFIED** | needs joining a real call in each app — `docs/HARDWARE_CHECKLIST.md` §6 |
@@ -91,7 +92,7 @@ Preset values come from one table in C (`Sources/CDSP/src/engine.c`, `kPresets`)
 ```
 Sources/CDSP/          C real-time DSP: engine.c, dsp_stages.c, resampler.c, ring_buffer.c, coreaudio_io.c, rnnoise/ (vendored)
 Sources/ClearMicCore/  Swift core (SwiftPM library): settings, device selection, engine controller, WAV, calibration, diagnostics, hotkey
-Sources/clearmic-dsp/  CLI: info | selftest | process | bench
+Sources/clearmic-dsp/  CLI: info | selftest | process | bench | live
 App/ClearMicApp/       SwiftUI app: dashboard, menu bar, settings, audio test, calibration, diagnostics, help
 App/Info.plist, App/ClearMic.entitlements
 Driver/                ClearMic's own AudioServerPlugIn virtual microphone (C) + host-less test
@@ -168,7 +169,7 @@ ClearMic is MIT-licensed (see [`LICENSE`](LICENSE)). RNNoise is BSD-3-Clause (`d
 | 4 | Core Audio capture/playback (AUHAL, C callbacks) | yes | yes | no (needs devices) | no |
 | 5 | Swift core library | yes | yes | yes (68 tests) | n/a |
 | 6 | Engine controller lifecycle / reconnect / hot-apply | yes | yes | yes (fake backend) | no |
-| 7 | CLI (`info`, `selftest`, `process`, `bench`) | yes | yes | yes | n/a |
+| 7 | CLI (`info`, `selftest`, `process`, `bench`, `live`) | yes | yes | yes (`live` also verified real capture → virtual mic on this Mac) | n/a |
 | 8 | SwiftUI app (dashboard, meter, scope) | yes | yes | launched + rendered screenshot | no |
 | 9 | Menu bar item + hotkey + launch at login | yes | yes | hotkey spec unit-tested; UI not | no |
 | 10 | Settings + persistence | yes | yes | yes (persistence/clamp tests) | n/a |

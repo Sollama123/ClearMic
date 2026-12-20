@@ -11,6 +11,7 @@ func usage() -> Never {
       clearmic-dsp selftest [--fixtures <dir>]
       clearmic-dsp process <input.wav> <output.wav> [options]
       clearmic-dsp bench [--seconds N]
+      clearmic-dsp live [--seconds N] [--mic <name>] [--out <name>] [--record]
 
     PROCESS OPTIONS
       --profile natural|balanced|maximum|teaching|low_power   (default: balanced)
@@ -21,6 +22,11 @@ func usage() -> Never {
       --no-transient        disable keyboard transient suppression
       --low-power           skip neural inference on silence
       --no-latency-report   don't print the detected latency
+
+      LIVE (needs real audio devices; microphone permission for the calling app)
+      Runs the real capture → DSP → virtual-output graph for N seconds (default 5) and prints
+      input/output RMS, frames, underruns and ring fill. --record also exercises the in-memory
+      test-recording ring (like the Audio Test button). --mic / --out pick devices by name substring.
 
     All processing is local. No files are uploaded anywhere.
     """
@@ -296,10 +302,75 @@ let argv = Array(CommandLine.arguments.dropFirst())
 guard let cmd = argv.first else { usage() }
 let rest = Array(argv.dropFirst())
 switch cmd {
+
 case "info": runInfo(); exit(0)
 case "selftest": exit(runSelftest())
 case "process": exit(runProcess(args: rest))
 case "bench": exit(runBench(args: rest))
+case "live": exit(runLive(args: rest))
 case "--help", "-h", "help": usage()
 default: fail("unknown command \(cmd)")
+}
+
+func runLive(args: [String]) -> Int32 {
+    var seconds = 5.0
+    var micName: String?
+    var outName: String?
+    var record = false
+    var i = 0
+    while i < args.count {
+        switch args[i] {
+        case "--seconds": i += 1; guard i < args.count, let v = Double(args[i]) else { fail("--seconds needs a number") }; seconds = v
+        case "--mic": i += 1; guard i < args.count else { fail("--mic needs a name") }; micName = args[i]
+        case "--out": i += 1; guard i < args.count else { fail("--out needs a name") }; outName = args[i]
+        case "--record": record = true
+        default: fail("unknown live option \(args[i])")
+        }
+        i += 1
+    }
+    let devices = AudioDeviceManager.enumerateDevices()
+    let mics = devices.filter { $0.isSelectableAsMicrophone }
+    let mic: AudioDeviceInfo? = micName.map { n in mics.first { $0.name.localizedCaseInsensitiveContains(n) } }
+        ?? mics.first(where: { $0.transport == .builtIn }) ?? mics.first
+    guard let mic else { fail("no microphone found") }
+    let vout: AudioDeviceInfo? = outName.map { n in devices.first { $0.name.localizedCaseInsensitiveContains(n) } }
+        ?? DeviceSelection.virtualOutput(from: devices)
+    guard let vout else { fail("no virtual microphone installed (ClearMic Virtual Mic / BlackHole 2ch not found)") }
+
+    let handle: DSPEngineHandle
+    do {
+        handle = try DSPEngineHandle(captureRate: mic.nominalSampleRate, outputRate: vout.nominalSampleRate,
+                                     config: ProcessingProfile.balanced.presetConfig)
+    } catch { fail("engine create: \(error.localizedDescription)") }
+    let backend = CoreAudioBackend()
+    let running: RunningEngine
+    do {
+        running = try backend.start(engineHandle: handle, microphone: mic, virtualOutput: vout)
+    } catch { fail("start: \(error.localizedDescription)") }
+    defer { running.stop() }
+    print("live: \(mic.name) [\(mic.transport.rawValue), \(Int(mic.nominalSampleRate)) Hz] → \(vout.name) [\(Int(vout.nominalSampleRate)) Hz] for \(String(format: "%.1f", seconds)) s")
+    if record { running.recordingStart() }
+    let t0 = Date()
+    var last = running.metrics()
+    while Date().timeIntervalSince(t0) < seconds {
+        usleep(500_000)
+        last = running.metrics()
+    }
+    let m = last
+    print(String(format: "input RMS %6.1f dBFS peak %6.1f | output RMS %6.1f dBFS peak %6.1f | speech %.0f%% | gate %@",
+                 m.inputRmsDb, m.inputPeakDb, m.outputRmsDb, m.outputPeakDb, m.speechProbability * 100,
+                 m.gateOpen ? "open" : "closed"))
+    print("frames \(m.framesProcessed) | capture running \(m.captureRunning ? "yes" : "no") | last input block \(m.lastInputBlockFrames) frames, last render block \(m.lastRenderBlockFrames) | rates \(Int(m.captureRate))→\(Int(m.outputRate))")
+    print("underruns \(m.underrunEvents) (\(m.underrunFrames) frames) | overruns \(m.overrunEvents) | nonfinite \(m.nonfiniteSamples) | ring fill \(m.ringFillFrames) frames (target \(m.ringTargetFrames)) | DSP avg \(String(format: "%.0f", m.processTimeAvgUs)) µs max \(String(format: "%.0f", m.processTimeMaxUs)) µs")
+    if record {
+        running.recordingStop()
+        let frames = running.recordingFrames
+        let rec = running.recordingCopy()
+        func rms(_ a: [Float]) -> Double { a.isEmpty ? 0 : (a.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(a.count)).squareRoot() }
+        let db = 20 * log10(max(rms(rec.original), 1e-12))
+        print("recording: \(frames) frames (\(String(format: "%.2f", Double(frames) / 48000)) s) | original RMS \(String(format: "%.1f", db)) dBFS | processed RMS \(String(format: "%.1f", 20 * log10(max(rms(rec.processed), 1e-12)))) dBFS")
+        running.recordingClear()
+        return m.inputRmsDb > -90 && frames > 0 ? 0 : 1
+    }
+    return m.inputRmsDb > -90 ? 0 : 1
 }

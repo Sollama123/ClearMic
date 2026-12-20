@@ -55,6 +55,18 @@ First public beta. Native macOS 13+ microphone enhancer: SwiftUI app, Swift core
   `system_profiler`, loopback `LOOPBACK OK`, dashboard **Enhancing**.
 
 ### Fixed (during the 0.3.0 cycle, see docs/CODE_AUDIT.md)
+- **Live microphone capture was silent** (meters stuck at −120 dBFS, Audio Test recorded nothing, the
+  engine reported `capturing` with 0 input callbacks): the input-only AUHAL registered a render
+  callback on scope Input/bus 1 and set the client format on the wrong scope. Now uses
+  `kAudioOutputUnitProperty_SetInputCallback` (global) + `AudioUnitRender(bus 1)` and the format on
+  `kAudioUnitScope_Output, bus 1` (A11). Verified live: `clearmic-dsp live --record` captures
+  −51.9 dBFS input and records 3.02 s; dashboard shows live input.
+- **Keystrokes beeped** while a ClearMic window was focused (AppKit's unhandled-key alert sound):
+  a local event monitor now swallows plain typing for keys the UI does not use, leaving shortcuts,
+  navigation keys and text fields untouched (A12).
+- New `clearmic-dsp live [--seconds N] [--mic name] [--out name] [--record]` diagnostic: runs the
+  real capture → DSP → virtual-output graph and prints RMS, frame counts, underruns and ring fill.
+
 - Reconnect loop re-entering itself on `.microphoneUnavailable` (now guarded by `reconnecting` flag).
 - Device-change / sample-rate restart not starting a new engine while state was still `.running`.
 - `ReconnectPolicy` could yield negative delays for negative inputs.

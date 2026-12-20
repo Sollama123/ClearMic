@@ -160,7 +160,8 @@ cm_status cm_capture_create(cm_capture_io **out, uint32_t device_id) {
             if (ch == 0 || ch > 8) continue;
             if ((i == 1 && ch == cand[0]) || (i == 2 && (ch == cand[0] || ch == cand[1]))) continue;
             AudioStreamBasicDescription fmt = cm_io_asbd(rate, ch);
-            last = AudioUnitSetProperty(io->unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 1, &fmt,
+            // Input bus 1: the device side is scope Input, the client (callback) side is scope Output.
+            last = AudioUnitSetProperty(io->unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1, &fmt,
                                         sizeof(fmt));
             if (last == noErr) {
                 ok = 1;
@@ -176,7 +177,10 @@ cm_status cm_capture_create(cm_capture_io **out, uint32_t device_id) {
     AURenderCallbackStruct cb;
     cb.inputProc = cm_capture_au_callback;
     cb.inputProcRefCon = io;
-    err = AudioUnitSetProperty(io->unit, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input, 1, &cb,
+    // Input-only AUHAL: the unit notifies us on the global input callback, and we pull the samples
+    // with AudioUnitRender(bus 1) inside it. (SetRenderCallback on scope Input/bus 1 is for
+    // full-duplex pull mode and is never invoked for an input-only unit.)
+    err = AudioUnitSetProperty(io->unit, kAudioOutputUnitProperty_SetInputCallback, kAudioUnitScope_Global, 0, &cb,
                                sizeof(cb));
     if (err != noErr) goto fail;
     err = AudioUnitInitialize(io->unit);
@@ -187,7 +191,7 @@ cm_status cm_capture_create(cm_capture_io **out, uint32_t device_id) {
     {
         AudioStreamBasicDescription actual;
         UInt32 size = sizeof(actual);
-        if (AudioUnitGetProperty(io->unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 1, &actual, &size) ==
+        if (AudioUnitGetProperty(io->unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1, &actual, &size) ==
                 noErr &&
             actual.mChannelsPerFrame > 0) {
             io->channels = actual.mChannelsPerFrame;

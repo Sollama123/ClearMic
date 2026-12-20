@@ -13,6 +13,7 @@ swift test --filter ClearMicCoreTests    # 68 Swift core tests
 swift test --sanitize=address --filter CDSPTests   # C path under AddressSanitizer
 clearmic-dsp selftest       # 13 C self-test checks (release binary)
 clearmic-dsp bench          # per-profile real-time factor + DSP time per block
+clearmic-dsp live --seconds 3 --record   # real capture → virtual mic graph + in-memory recording (needs devices)
 Scripts/test-driver.sh      # 94 host-less checks on ClearMicVirtualMic.driver
 Scripts/build.sh --release  # ClearMic.app (needs xcodegen)
 Scripts/package.sh          # dist/ folder, ZIP, DMG, checksums
@@ -112,6 +113,19 @@ Correlation 0.999566 with input, RMS −19.75 → −19.75 dBFS (−0.01 dB), 8�
 
 A 10 ms block is 10 000 µs; average processing is ~1.7 % of it. The Natural max of 4626 µs is a one-off outlier on the first block of the process (page faults / warm-up); the other profiles' max is ~210 µs. Not a long-run soak — see §6.
 
+### Live capture, DSP and virtual-mic output on this Mac (macOS 27.0.1, arm64)
+
+`clearmic-dsp live --seconds 3 --record` (release, default built-in microphone → ClearMic Virtual Mic, Balanced):
+
+```
+input RMS  -51.9 dBFS peak -46.5 | output RMS -64.5 dBFS peak -56.7 | speech 35% | gate closed
+frames 301 | capture running yes | last input block 512 frames, last render block 512 | rates 48000→48000
+underruns 0 (0 frames) | overruns 0 | nonfinite 0 | ring fill 1226 frames (target 1200) | DSP avg 926 µs max 5361 µs
+recording: 144960 frames (3.02 s) | original RMS -47.8 dBFS | processed RMS -70.6 dBFS   → exit 0
+```
+
+Ambient room noise only (gate closed → processed output quieter). Earlier, before the fix in `CODE_AUDIT.md` A11, the same command reported `last input block 0 frames, frames 0, recording 0 frames` — live capture was silent. ClearMic.app with the same fix shows **Enhancing**, In −54.9 dBFS live, routed MacBook Air Microphone → ClearMic Virtual Mic.
+
 ### Live driver on real `coreaudiod` (macOS 27.0.1, arm64)
 
 Run after the app's first-launch admin prompt installed `ClearMicVirtualMic.driver` (owner `root:wheel`, ad-hoc signed) into `/Library/Audio/Plug-Ins/HAL`:
@@ -133,7 +147,7 @@ Run after the app's first-launch admin prompt installed `ClearMicVirtualMic.driv
 |---|---|---|
 | `coreaudiod` loading `ClearMicVirtualMic.driver` on macOS 13–15 / Intel, 44.1 kHz clients | only macOS 27.0.1 arm64 was tested | `HARDWARE_CHECKLIST.md` §2 |
 | Audio through the driver into Zoom / Meet / Discord / Teams | needs a real call | `HARDWARE_CHECKLIST.md` §6 |
-| Real microphones (built-in, USB) and sample-rate changes | needs hardware + permission | `HARDWARE_CHECKLIST.md` §4, §7 |
+| Real speech through the full chain into a call app; USB microphone; sample-rate changes | built-in mic live capture + recording + tone loopback are verified (`live`, `live-loopback-check`); speech-in-call is not | `HARDWARE_CHECKLIST.md` §4, §6, §7 |
 | TCC microphone prompt, denial path | needs interactive user | §3 |
 | First-launch permission prompt, Settings, Audio Test, Calibration, hotkey, menu bar by hand | pointer control not used | §3–§5 |
 | 60-minute call / memory growth / battery | not attempted | §7, `ROADMAP.md` |

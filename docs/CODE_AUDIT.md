@@ -102,6 +102,17 @@ Each finding lists what was wrong, the fix, and how it is now covered. Nothing h
 - `CalibrationAndDiagnosticsTests` imported Carbon, whose `Set` type shadows `Swift.Set`; replaced
   the set-cardinality assertions with pairwise comparisons.
 
+### A11. Live microphone capture produced no callbacks (meters and Audio Test were silent)
+- **Symptom**: the dashboard showed `Enhancing` but In/Out stayed at −120 dBFS, the Audio Test recorded nothing, and `clearmic-dsp live` reported `last input block 0 frames, frames 0, recording 0 frames` while the output unit's render callback fired normally. Found by running the real capture → virtual-mic graph on the Mac after the driver was installed (`clearmic-dsp live --record`).
+- **Root cause** (`Sources/CDSP/src/coreaudio_io.c`, `cm_capture_create`): two AUHAL input mistakes. (1) The client stream format was set on `kAudioUnitScope_Input, bus 1` — that is the *device* side; the client side of the input bus is `kAudioUnitScope_Output, bus 1`. (2) The callback was registered with `kAudioUnitProperty_SetRenderCallback` on scope Input/bus 1, which is the full-duplex "pull" model; for an input-only unit the HAL notifies through `kAudioOutputUnitProperty_SetInputCallback` (global scope, element 0) and the callback pulls samples with `AudioUnitRender(bus 1)`. Both calls returned noErr, so nothing failed loudly; the unit "ran" and never called back.
+- **Fix**: format set/read on `kAudioUnitScope_Output, 1`; callback registered with `kAudioOutputUnitProperty_SetInputCallback` on `kAudioUnitScope_Global, 0`. The existing callback body (which already calls `AudioUnitRender(bus 1)` into the preallocated scratch `AudioBufferList`) is unchanged and still does no allocation or locking.
+- **Coverage**: `clearmic-dsp live --seconds 3 --record` → input RMS −51.9 dBFS, 301 ten-ms frames, 0 underruns, ring fill 1226/1200, recording 3.02 s with original RMS −47.8 dBFS; exit 0. The app's dashboard now shows live input (In −54.9 dBFS). The C self-test only exercises the simulated loop, so this class of bug needs the `live` command on real devices (documented in `docs/TESTING.md`). `Scripts/test.sh` still passes (36 + 68 + 13 + 94 checks).
+
+### A12. Every keystroke made macOS beep while the ClearMic window was focused
+- **Symptom**: typing letters with ClearMic frontmost played the system alert sound ("Funk") — the app has no text input, so AppKit answered unhandled keyDown events with `NSBeep()`.
+- **Fix** (`App/ClearMicApp/ClearMicApp.swift`): `ClearMicAppDelegate` installs a local `NSEvent` monitor (`UnhandledKeyBeepSilencer`) that swallows plain `keyDown`/`keyUp` (no Command/Control/Option) for keys not in the navigation/activation set (space, return, enter, esc, tab, delete, arrows, home/end/page, F1–F12), while letting every shortcut and any text field / save-panel field editor pass through. Nothing in ClearMic handles plain typing, so nothing is lost; ⌘Q, ⌘⇧R, ⌘⇧M and the Carbon ⌃⌥⌘M hotkey are unaffected.
+- **Not interactively re-tested** (pointer/keyboard injection not used); logic is a single pure predicate over modifiers and key code.
+
 ## B. Design changes made during the audit
 
 ### B1. BlackHole dependency replaced by ClearMic's own driver

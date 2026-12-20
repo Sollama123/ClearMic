@@ -18,7 +18,6 @@ public final class AppSettings: ObservableObject {
         public static let bypass = "clearmic.bypass"
         public static let muted = "clearmic.muted"
         public static let hotkeyEnabled = "clearmic.hotkeyEnabled"
-        public static let onboardingCompleted = "clearmic.onboardingCompleted"
         public static let testRecordingSeconds = "clearmic.testRecordingSeconds"
         public static let meterRefreshReduced = "clearmic.meterRefreshReduced"
     }
@@ -37,7 +36,6 @@ public final class AppSettings: ObservableObject {
     @Published public var bypass: Bool { didSet { persist() } }
     @Published public var muted: Bool { didSet { persist() } }
     @Published public var hotkeyEnabled: Bool { didSet { persist() } }
-    @Published public var onboardingCompleted: Bool { didSet { persist() } }
     @Published public var testRecordingSeconds: Int { didSet { persist() } }
     @Published public var meterRefreshReduced: Bool { didSet { persist() } }
 
@@ -59,7 +57,6 @@ public final class AppSettings: ObservableObject {
         bypass = (d.object(forKey: Key.bypass) as? Bool) ?? false
         muted = (d.object(forKey: Key.muted) as? Bool) ?? false
         hotkeyEnabled = (d.object(forKey: Key.hotkeyEnabled) as? Bool) ?? true
-        onboardingCompleted = (d.object(forKey: Key.onboardingCompleted) as? Bool) ?? false
         let savedSeconds = (d.object(forKey: Key.testRecordingSeconds) as? Int) ?? 8
         testRecordingSeconds = min(max(savedSeconds, 3), 20)
         meterRefreshReduced = (d.object(forKey: Key.meterRefreshReduced) as? Bool) ?? false
@@ -80,7 +77,6 @@ public final class AppSettings: ObservableObject {
         d.set(bypass, forKey: Key.bypass)
         d.set(muted, forKey: Key.muted)
         d.set(hotkeyEnabled, forKey: Key.hotkeyEnabled)
-        d.set(onboardingCompleted, forKey: Key.onboardingCompleted)
         d.set(testRecordingSeconds, forKey: Key.testRecordingSeconds)
         d.set(meterRefreshReduced, forKey: Key.meterRefreshReduced)
         onChange?()

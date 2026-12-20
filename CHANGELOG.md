@@ -35,6 +35,13 @@ First public beta. Native macOS 13+ microphone enhancer: SwiftUI app, Swift core
   macOS. Issue templates, PR template.
 - Original app icon generated from `Scripts/make_icon.swift`.
 
+### Removed
+- The 4-step onboarding wizard ("first launch should be zero steps"): launching ClearMic now
+  opens the dashboard directly, triggers the macOS microphone permission prompt automatically if
+  undecided, and starts the engine as soon as access is granted. Missing virtual microphone or
+  denied permission are shown as dashboard banners with **How…** / **Check Again** / **Open System
+  Settings** buttons. The `clearmic.onboardingCompleted` setting was removed.
+
 ### Fixed (during the 0.3.0 cycle, see docs/CODE_AUDIT.md)
 - Reconnect loop re-entering itself on `.microphoneUnavailable` (now guarded by `reconnecting` flag).
 - Device-change / sample-rate restart not starting a new engine while state was still `.running`.

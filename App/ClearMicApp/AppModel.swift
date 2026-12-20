@@ -87,6 +87,17 @@ final class AppModel: ObservableObject {
 
     // MARK: - Lifecycle
 
+    /// Launch path: no setup wizard. Ask macOS for microphone access once (the system prompt)
+    /// if it has not been decided, then start — opening the app is the whole flow.
+    func onLaunch() {
+        refreshPermission()
+        switch permission {
+        case .notDetermined: requestMicrophonePermission()
+        case .authorized: if controller.state == .stopped { start() }
+        default: break
+        }
+    }
+
     func start() {
         refreshPermission()
         log("Start requested (profile \(settings.profile.displayName))")

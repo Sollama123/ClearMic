@@ -4,7 +4,6 @@ import SwiftUI
 @main
 struct ClearMicApp: App {
     @StateObject private var model = AppModel()
-    @State private var showOnboarding = false
     @State private var showAudioTest = false
     @State private var showCalibration = false
     @State private var showDiagnostics = false
@@ -15,9 +14,6 @@ struct ClearMicApp: App {
                           showAudioTest: $showAudioTest,
                           showCalibration: $showCalibration,
                           showDiagnostics: $showDiagnostics)
-                .sheet(isPresented: $showOnboarding) {
-                    OnboardingView(model: model) { showOnboarding = false }
-                }
                 .sheet(isPresented: $showAudioTest) {
                     AudioTestView(model: model)
                 }
@@ -27,9 +23,7 @@ struct ClearMicApp: App {
                 .sheet(isPresented: $showDiagnostics) {
                     DiagnosticsView(model: model)
                 }
-                .onAppear {
-                    if !model.settings.onboardingCompleted { showOnboarding = true }
-                }
+                .onAppear { model.onLaunch() }
         }
         .windowResizability(.contentSize)
         .commands {

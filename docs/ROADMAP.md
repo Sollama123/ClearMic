@@ -8,7 +8,7 @@
 - Swift core with a tested lifecycle controller (start/stop races, reconnect with bounded backoff,
   wake, device changes, hot-apply), settings, device selection, calibration advisor, diagnostics,
   WAV codec, hotkey, launch-at-login.
-- SwiftUI app: dashboard with meters/scope, menu bar item, settings, 4-step onboarding, in-memory
+- SwiftUI app: dashboard with meters/scope, menu bar item, settings, zero-step first launch (dashboard opens, system mic prompt fires automatically), in-memory
   audio test, calibration, diagnostics, virtual-microphone help.
 - **ClearMic Virtual Mic**: our own MIT virtual microphone driver (AudioServerPlugIn), host-less
   tested, plus optional BlackHole 2ch fallback.
@@ -25,7 +25,7 @@ Priority order:
    sessions, long 60-minute call, sleep/wake, unplug/replug the microphone mid-call.
 2. **Driver signing** — Developer ID + hardened runtime for `ClearMicVirtualMic.driver`, notarize
    app and driver, test a clean install without Gatekeeper overrides.
-3. **Permission/onboarding click-through** — verify the TCC prompt text, denial → System Settings
+3. **Permission click-through** — verify the TCC prompt text, denial → System Settings
    flow, the Audio Test playback/auto-mute, Calibration session, Settings toggles, hotkey toggle
    from a real pointer session.
 4. **Accessibility pass** — VoiceOver labels/hints for every control, full keyboard navigation of

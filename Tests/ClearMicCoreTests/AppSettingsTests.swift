@@ -29,7 +29,6 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertFalse(s.bypass)
         XCTAssertFalse(s.muted)
         XCTAssertTrue(s.hotkeyEnabled)
-        XCTAssertFalse(s.onboardingCompleted)
         XCTAssertFalse(s.isolationCustomized)
         XCTAssertNil(s.microphoneUID)
         XCTAssertEqual(s.testRecordingSeconds, 8)
@@ -47,7 +46,6 @@ final class AppSettingsTests: XCTestCase {
         s.bypass = true
         s.muted = true
         s.hotkeyEnabled = false
-        s.onboardingCompleted = true
         s.testRecordingSeconds = 12
         s.meterRefreshReduced = true
         s.setIsolationStrength(0.5)
@@ -64,7 +62,6 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertTrue(r.bypass)
         XCTAssertTrue(r.muted)
         XCTAssertFalse(r.hotkeyEnabled)
-        XCTAssertTrue(r.onboardingCompleted)
         XCTAssertEqual(r.testRecordingSeconds, 12)
         XCTAssertTrue(r.meterRefreshReduced)
     }

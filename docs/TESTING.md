@@ -116,7 +116,7 @@ A 10 ms block is 10 000 µs; average processing is ~1.7 % of it. The Natural max
 
 - `xcodebuild -project ClearMic.xcodeproj -scheme ClearMic -configuration Debug build` → **BUILD SUCCEEDED**; bundle contains `AppIcon.icns`, `Assets.car`, `CFBundleShortVersionString 0.3.0-beta.1`, `NSMicrophoneUsageDescription`, ad-hoc signature with `com.apple.security.device.audio-input`.
 - App launched; dashboard window captured with `screencapture -l <windowid>` and inspected: status pill, banners (permission, virtual mic), routing row "Virtual mic not installed", profile picker at Balanced, sliders, toggles. Icon previews (1024, 256) inspected.
-- **UI click-through was not done.** Pointer control on the user's session was not used, and the microphone TCC prompt needs the user. Onboarding, Audio Test playback, Calibration, Settings and menu bar interactions are covered only by their unit-tested logic and by `HARDWARE_CHECKLIST.md` §3–§6.
+- **UI click-through was not done.** Pointer control on the user's session was not used, and the microphone TCC prompt needs the user. First-launch permission prompt, Audio Test playback, Calibration, Settings and menu bar interactions are covered only by their unit-tested logic and by `HARDWARE_CHECKLIST.md` §3–§6.
 - Scripts executed in this environment: `build-driver.sh`, `test-driver.sh`, `make-icon.sh`, `build.sh`, `test.sh`, `package.sh`, `diagnose.sh`. `bootstrap.sh`, `run.sh`, `install-driver.sh`, `uninstall-driver.sh` were written but not run end-to-end here (`install-driver.sh`/`uninstall-driver.sh` need admin rights and change the system; `run.sh` launches the app via `open`).
 
 ## 6. Not covered (honest list)
@@ -127,7 +127,7 @@ A 10 ms block is 10 000 µs; average processing is ~1.7 % of it. The Natural max
 | Audio through the driver into Zoom / Meet / Discord / Teams | needs a real call | `HARDWARE_CHECKLIST.md` §6 |
 | Real microphones (built-in, USB) and sample-rate changes | needs hardware + permission | `HARDWARE_CHECKLIST.md` §4, §7 |
 | TCC microphone prompt, denial path | needs interactive user | §3 |
-| Onboarding, Settings, Audio Test, Calibration, hotkey, menu bar by hand | pointer control not used | §3–§5 |
+| First-launch permission prompt, Settings, Audio Test, Calibration, hotkey, menu bar by hand | pointer control not used | §3–§5 |
 | 60-minute call / memory growth / battery | not attempted | §7, `ROADMAP.md` |
 | Acoustic echo cancellation | not implemented | `ROADMAP.md` |
 | Notarized Developer ID build, clean-Mac install | not attempted | `ROADMAP.md` |

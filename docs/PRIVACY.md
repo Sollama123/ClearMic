@@ -5,7 +5,7 @@ ClearMic is a local-only microphone enhancer. This document states exactly what 
 ## What ClearMic processes
 
 - **Microphone audio** — captured only while the engine is running (you pressed **Start** or the
-  app started after onboarding with your permission). It is processed in memory, sent to the
+  app starts, after you grant microphone access in the system prompt). It is processed in memory, sent to the
   virtual microphone you selected, and never written to disk by the processing path.
 - **Audio Test recordings** — held only in RAM (the engine's fixed 20-second recording ring) while
   the Audio Test sheet is open. They are discarded when the sheet closes or the engine stops.
@@ -27,7 +27,6 @@ Only user preferences in the app's own `UserDefaults` domain (`com.clearmic.Clea
 | `clearmic.outputGainDb` | output gain in dB |
 | `clearmic.bypass`, `clearmic.muted` | bypass and mute state |
 | `clearmic.hotkeyEnabled` | whether ⌃⌥⌘M mute hotkey is active |
-| `clearmic.onboardingCompleted` | first-run flag |
 | `clearmic.testRecordingSeconds` | 3–20 s test length |
 | `clearmic.meterRefreshReduced` | low-refresh meters flag |
 

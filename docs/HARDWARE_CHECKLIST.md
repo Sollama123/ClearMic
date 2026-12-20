@@ -41,14 +41,15 @@ Legend: ☐ pass / fail / blocked — fill in, attach Diagnostics text on failur
 
 ## 3. First run
 
-- ☐ Launch `ClearMic.app`. Onboarding appears (4 steps) on a fresh preferences domain
-  (`defaults delete com.clearmic.ClearMic` to reset).
-- ☐ Step 2 detects the driver: "Virtual microphone: ClearMic Virtual Mic (ClearMic's driver)".
-- ☐ Step 3: "Allow Microphone" shows the macOS TCC prompt with the `NSMicrophoneUsageDescription`
-  text; choosing Allow changes the banner to "Microphone access granted".
-- ☐ Deny path: deny in System Settings → banner offers "Open System Settings"; Start shows
+- ☐ Launch `ClearMic.app` on a fresh preferences domain (`defaults delete com.clearmic.ClearMic`
+  to reset). **No setup wizard appears** — the dashboard is shown immediately.
+- ☐ If microphone access was never decided, macOS shows its TCC prompt with the
+  `NSMicrophoneUsageDescription` text right away; choosing Allow starts the engine.
+- ☐ If the driver is installed, the routing row reads "ClearMic Virtual Mic → virtual mic" and
+  the engine starts; if not, the banner says the virtual microphone is not installed yet with
+  **How…** / **Check Again** buttons (no blocking sheet).
+- ☐ Deny path: deny in the TCC prompt → banner offers "Open System Settings"; Start shows
   "Needs permission", never "Enhancing".
-- ☐ Step 4 lists microphones (built-in first) and the 5 profiles; Finish starts the engine.
 - ☐ Dashboard: status pill "Enhancing", glyph in menu bar is the waveform, hotkey ⌃⌥⌘M toggles
   Mute (pill "Muted", menu bar mic.slash) — also from another app in front.
 

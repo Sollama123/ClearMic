@@ -48,7 +48,7 @@ Scripts/install-driver.sh     # copies ClearMicVirtualMic.driver into /Library/A
 Scripts/uninstall-driver.sh   # removes it again
 ```
 
-Then open ClearMic, press **Start**, allow microphone access, and choose **ClearMic Virtual Mic** as the microphone in your call app. Keep your speakers/headphones as the system output.
+Then open ClearMic. There is no setup wizard: the dashboard opens, macOS asks for microphone access once (the system prompt), and ClearMic starts as soon as access is granted — if the virtual microphone is missing, a banner on the dashboard with a How… button explains the one-time install. Choose **ClearMic Virtual Mic** as the microphone in your call app and keep your speakers/headphones as the system output.
 
 ## Virtual microphone
 
@@ -92,7 +92,7 @@ Preset values come from one table in C (`Sources/CDSP/src/engine.c`, `kPresets`)
 Sources/CDSP/          C real-time DSP: engine.c, dsp_stages.c, resampler.c, ring_buffer.c, coreaudio_io.c, rnnoise/ (vendored)
 Sources/ClearMicCore/  Swift core (SwiftPM library): settings, device selection, engine controller, WAV, calibration, diagnostics, hotkey
 Sources/clearmic-dsp/  CLI: info | selftest | process | bench
-App/ClearMicApp/       SwiftUI app: dashboard, menu bar, settings, onboarding, audio test, calibration, diagnostics, help
+App/ClearMicApp/       SwiftUI app: dashboard, menu bar, settings, audio test, calibration, diagnostics, help
 App/Info.plist, App/ClearMic.entitlements
 Driver/                ClearMic's own AudioServerPlugIn virtual microphone (C) + host-less test
 Tests/CDSPTests/       Engine, ring/resampler, quality tests + WAV fixtures (see PROVENANCE.md)
@@ -171,7 +171,7 @@ ClearMic is MIT-licensed (see [`LICENSE`](LICENSE)). RNNoise is BSD-3-Clause (`d
 | 8 | SwiftUI app (dashboard, meter, scope) | yes | yes | launched + rendered screenshot | no |
 | 9 | Menu bar item + hotkey + launch at login | yes | yes | hotkey spec unit-tested; UI not | no |
 | 10 | Settings + persistence | yes | yes | yes (persistence/clamp tests) | n/a |
-| 11 | Onboarding, Audio Test (in-memory), Calibration, Diagnostics | yes | yes | logic unit-tested; UI rendered | no |
+| 11 | Audio Test (in-memory), Calibration, Diagnostics, virtual-mic help (no onboarding wizard — dashboard opens directly) | yes | yes | logic unit-tested; UI rendered | no |
 | 12 | ClearMic virtual microphone driver (own, MIT) | yes | yes | host-less 94/94 checks | no (not loaded by coreaudiod here) |
 | 13 | BlackHole 2ch fallback detection | yes | yes | yes (selection tests) | no |
 | 14 | Original app icon | yes | yes | rendered, in bundle (`AppIcon.icns`) | n/a |

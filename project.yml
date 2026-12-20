@@ -1,0 +1,53 @@
+# XcodeGen spec for the ClearMic app bundle. The DSP libraries, CLI and tests are built with
+# SwiftPM (Package.swift); this project wraps the SwiftUI app around the local package.
+#   xcodegen generate && xcodebuild -project ClearMic.xcodeproj -scheme ClearMic -configuration Release build
+name: ClearMic
+options:
+  bundleIdPrefix: com.clearmic
+  deploymentTarget:
+    macOS: "13.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    MARKETING_VERSION: "0.3.0-beta.1"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_HARDENED_RUNTIME: YES
+    SWIFT_STRICT_CONCURRENCY: minimal
+    GCC_TREAT_WARNINGS_AS_ERRORS: NO
+packages:
+  ClearMic:
+    path: .
+targets:
+  ClearMic:
+    type: application
+    platform: macOS
+    sources:
+      - path: App/ClearMicApp
+      - path: Resources/Assets.xcassets
+        buildPhase: resources
+    dependencies:
+      - package: ClearMic
+        product: ClearMicCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clearmic.ClearMic
+        PRODUCT_NAME: ClearMic
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/ClearMic.entitlements
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        ARCHS: "$(ARCHS_STANDARD)"
+        ONLY_ACTIVE_ARCH: NO
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+        COMBINE_HIDPI_IMAGES: YES
+    scheme:
+      testTargets: []
+      gatherCoverageData: false
+      environmentVariables:
+        OS_ACTIVITY_PATTERN: ""

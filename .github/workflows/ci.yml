@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (macOS ${{ matrix.macos }})
+    runs-on: ${{ matrix.macos }}
+    strategy:
+      fail-fast: false
+      matrix:
+        macos: [macos-14, macos-15]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          swift --version
+          clang --version | head -1
+          sw_vers
+
+      - name: SwiftPM tests (CDSPTests + ClearMicCoreTests)
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee swift-test.log | grep -E "Test Suite 'All tests'|Executed [0-9]+ tests|error:|failed" | tail -20
+
+      - name: C engine self-test
+        run: |
+          swift build
+          "$(swift build --show-bin-path)/clearmic-dsp" selftest
+
+      - name: Virtual microphone driver test (host-less)
+        run: Scripts/test-driver.sh
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.macos }}
+          path: swift-test.log
+          if-no-files-found: ignore
+
+  app:
+    name: Build app bundle
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build ClearMic.app (Release, ad-hoc signed)
+        run: Scripts/build.sh --release
+      - name: Verify bundle contents
+        run: |
+          APP=build/DerivedData/Build/Products/Release/ClearMic.app
+          test -x "$APP/Contents/MacOS/ClearMic"
+          test -f "$APP/Contents/Resources/AppIcon.icns"
+          plutil -p "$APP/Contents/Info.plist" | grep -E "CFBundleShortVersionString|NSMicrophoneUsageDescription|LSMinimumSystemVersion"
+          codesign -dv "$APP" 2>&1 | grep -E "Identifier|Signature"

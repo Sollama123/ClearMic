@@ -1,0 +1,18 @@
+# Build artifacts
+.build/
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.swiftpm/
+# Local run artifacts (measured logs; regenerate with Scripts/test.sh, bench, selftest)
+logs/
+# Packaged artifacts
+dist/
+*.dmg
+*.zip
+*.xcarchive
+# macOS
+.DS_Store
+# XcodeGen output (regenerate from project.yml)
+ClearMic.xcodeproj/

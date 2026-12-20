@@ -1,0 +1,62 @@
+name: Bug report
+description: Something does not work the way ClearMic says it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please never paste meeting audio or personal recordings — Diagnostics text is enough.
+  - type: input
+    id: version
+    attributes:
+      label: ClearMic version
+      description: From the dashboard header or Diagnostics ("App: ClearMic ...")
+      placeholder: 0.3.0-beta.1 (1)
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac model
+      placeholder: macOS 15.2, MacBook Air M2
+    validations:
+      required: true
+  - type: dropdown
+    id: virtualmic
+    attributes:
+      label: Which virtual microphone are you using?
+      options:
+        - ClearMic Virtual Mic (own driver)
+        - BlackHole 2ch (fallback)
+        - Neither installed
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start ClearMic with profile Balanced
+        2. Join Zoom with microphone ClearMic Virtual Mic
+        3. ...
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics report
+      description: Copy from ClearMic > Diagnostics… (contains no audio).
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I ran `Scripts/test.sh` and it passed (or pasted the failures above)
+        - label: I have attached the relevant part of `log show --last 5m --predicate 'process == "coreaudiod"'` if the issue is the virtual microphone

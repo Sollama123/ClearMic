@@ -29,7 +29,7 @@ Full status table with what is implemented vs compiled vs tested vs hardware-ver
 ## Requirements
 
 - macOS 13 Ventura or later (built and smoke-tested on macOS 27.0.1, arm64; universal arm64 + x86_64 binaries).
-- Xcode 15+ / Swift 5.9+ toolchain (Xcode 26 here), `xcodegen` (`brew install xcodegen`) for the app bundle.
+- Xcode 15+ / Swift 5.9+ toolchain, `xcodegen` (`brew install xcodegen`) for the app bundle.
 - For the app to feed call apps: ClearMic's **virtual microphone** (included in this repository, see [Virtual microphone](#virtual-microphone)).
 
 ## Quick start
@@ -115,7 +115,8 @@ logs/                  measured quality metrics and verification logs from the b
 | `Scripts/build-driver.sh` / `test-driver.sh` | Build the driver bundle / run its 94 host-less checks |
 | `Scripts/install-driver.sh` / `uninstall-driver.sh` | Manual one-time install/removal of the driver (asks for your password); the app does the install itself on first launch |
 | `swift Scripts/live-loopback-check.swift` | Plays a 1 kHz tone into the installed ClearMic Virtual Mic and records it back through `coreaudiod` (needs the driver installed, ClearMic stopped) |
-| `Scripts/package.sh [--no-dmg]` | Release build → `dist/ClearMic-<version>/`, `.zip`, `.dmg` (ad-hoc signed) |
+| `Scripts/package.sh [--no-dmg]` | Verifies version coherence, builds Release → `dist/ClearMic-<version>/`, `.zip`, `.dmg`, `SHA256SUMS.txt` (ad-hoc signed) |
+| `Scripts/check-version.sh` | Verifies the version string matches across `App/Info.plist`, `project.yml`, `Package.swift`, and `clearmic_dsp.h` |
 | `Scripts/make-icon.sh` | Regenerate the original icon (`Scripts/make_icon.swift` → PNG → `.icns` + asset catalog) |
 | `Scripts/diagnose.sh [--save file]` | Local read-only diagnosis: tools, devices, driver presence, hints |
 | `Scripts/make-fixtures.sh` | Regenerate the deterministic synthetic WAV fixtures |
@@ -137,11 +138,15 @@ Audio is processed only on this Mac. No accounts, no network code in the app, no
 
 ## Known limitations (beta)
 
-- Not hardware-verified on real meeting apps; the virtual microphone driver passes its host-less tests but has not been loaded by `coreaudiod` in this environment.
+- Call apps (Zoom / Meet / Discord / Teams), macOS 13–15 hardware, Intel Macs, 44.1 kHz clients, and a 60-minute soak test are not yet verified. (`coreaudiod` loading and live loopback of ClearMic Virtual Mic are verified on macOS 27.0.1 arm64.)
 - Acoustic echo cancellation is not included (use headphones, or your call app's echo cancellation).
 - The app is ad-hoc signed, not notarized: on another Mac the first launch needs right-click → Open.
 - Latency is fixed at 20.5 ms (984 samples at 48 kHz) for the processed path; Low Power varies slightly.
 - English only; accessibility labels are present on the main controls but keyboard navigation of the whole UI has not been audited.
+
+## Handoff deliverables
+
+`handoff/` holds local generated handoff PDFs and is git-ignored; keep those files out of routine commits.
 
 ## Documentation
 
@@ -180,6 +185,6 @@ ClearMic is MIT-licensed (see [`LICENSE`](LICENSE)). RNNoise is BSD-3-Clause (`d
 | 15 | Scripts (bootstrap/build/test/run/package/diagnose + driver) | yes | n/a | build, test, build-driver, test-driver, package, diagnose run here; bootstrap/run/install-driver not run end-to-end | n/a |
 | 16 | Tests: 36 CDSP + 68 core + driver | yes | yes | all pass here | n/a |
 | 17 | Docs (ARCHITECTURE, CODE_AUDIT, ROADMAP, TESTING, PRIVACY, THIRD_PARTY_NOTICES, VIRTUAL_MIC, HARDWARE_CHECKLIST) | yes | n/a | reviewed | n/a |
-| 18 | CI workflow, issue/PR templates | yes | not run on GitHub | n/a | n/a |
+| 18 | CI workflow, issue/PR templates | yes | GitHub Actions run 50696215358: `macos-15` tests (3m14s) and Release app build (1m29s) passed; `macos-14` runner was retired and removed from `.github/workflows/ci.yml` | partial | n/a |
 | 19 | Packaging (dist folder, ZIP, DMG) | yes | yes | produced locally: `dist/ClearMic-0.3.0-beta.1/`, ZIP 6.4 MB, DMG 6.6 MB; `codesign --verify` passes (ad-hoc) | not on a second Mac |
 | 20 | Real-device verification (driver in coreaudiod, live loopback, TCC grant) | yes | n/a | **done on this Mac** (macOS 27.0.1 arm64): driver installed by the app, listed, `LOOPBACK OK`, dashboard Enhancing; call apps + speech-through-chain still **not done** | partial |

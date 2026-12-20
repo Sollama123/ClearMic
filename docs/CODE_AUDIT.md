@@ -111,7 +111,29 @@ Each finding lists what was wrong, the fix, and how it is now covered. Nothing h
 ### A12. Every keystroke made macOS beep while the ClearMic window was focused
 - **Symptom**: typing letters with ClearMic frontmost played the system alert sound ("Funk") — the app has no text input, so AppKit answered unhandled keyDown events with `NSBeep()`.
 - **Fix** (`App/ClearMicApp/ClearMicApp.swift`): `ClearMicAppDelegate` installs a local `NSEvent` monitor (`UnhandledKeyBeepSilencer`) that swallows plain `keyDown`/`keyUp` (no Command/Control/Option) for keys not in the navigation/activation set (space, return, enter, esc, tab, delete, arrows, home/end/page, F1–F12), while letting every shortcut and any text field / save-panel field editor pass through. Nothing in ClearMic handles plain typing, so nothing is lost; ⌘Q, ⌘⇧R, ⌘⇧M and the Carbon ⌃⌥⌘M hotkey are unaffected.
-- **Not interactively re-tested** (pointer/keyboard injection not used); logic is a single pure predicate over modifiers and key code.
+- **Not interactively re-tested** (pointer/keyboard injection not used); pure predicate extracted to `KeyEventFilter` in `ClearMicCore` with unit tests (`KeyEventFilterTests`).
+
+### A13. Capture scratch buffer overflow on multi-channel capture (`coreaudio_io.c`)
+- **Symptom / risk**: `cm_capture_create()` allocated `io->scratch` for only `CM_IO_SCRATCH_FRAMES` (8192) floats (1 channel), while channel negotiation accepted up to 8 channels and `cm_capture_au_callback()` clamped `n` only to `CM_IO_SCRATCH_FRAMES`. On any capture device that rejected mono and delivered 2–8 channels with large callbacks, `AudioUnitRender` would write `n * ch * sizeof(float)` bytes past the end of `io->scratch` on the real-time thread.
+- **Fix** (`Sources/CDSP/src/coreaudio_io.c`): define `CM_IO_MAX_CAPTURE_CHANNELS` (8) and `CM_IO_MAX_PLAYBACK_CHANNELS` (2), store explicit `scratch_cap` (floats) on both `cm_capture_io` and `cm_playback_io`, allocate `CM_IO_SCRATCH_FRAMES * max_ch` floats for capture as well as playback, validate `actual.mChannelsPerFrame <= max_ch` after `AudioUnitGetProperty`, preserve the negotiated channel count as fallback, and clamp `n` to `scratch_cap / ch` in both callbacks.
+- **Verification**: non-Apple stub compiles cleanly with `gcc -Wall -Wextra`; macOS AUHAL branch requires macOS CI / hardware compilation (not yet re-run in this Linux sandbox).
+
+### A14. Driver `ReadInput` ring copy race, non-finite sample-time cast, and refcount underflow (`Driver/cmm_virtual_mic.c`)
+- **Symptom / risk**: in `CMM_DoIOOperation()`, the `ReadInput` path unlocked `gStateLock` *before* copying from `gRing`, allowing concurrent `WriteMix` or `CMMClearRing()` calls to race with the read. Both `ReadInput` and `WriteMix` also cast `Float64` sample times straight to `int64_t` (UB for NaN/Inf/out-of-range values). `CMM_Release()` decremented `gRefCount` without guarding against 0 underflow.
+- **Fix**: hold `gStateLock` across the `ReadInput` `memcpy` (matching `WriteMix`), guard `inputStart`/`outputStart` to `[-1e15, 1e15]` (returning silence / error otherwise), and guard `if (gRefCount > 0)` in `CMM_Release()`.
+- **Verification**: code review only in this Linux sandbox; requires `Scripts/test-driver.sh` on macOS.
+
+### A15. Driver source checkout fallback path was off by one directory
+- **Symptom**: `AppModel.driverSourceURL()` walked 4 `deletingLastPathComponent()` steps up from `.../build/DerivedData/Build/Products/<config>/ClearMic.app`, yielding `.../build/DerivedData/Driver/...` instead of `.../build/Driver/...` (masked whenever `Contents/Resources/ClearMicVirtualMic.driver` was embedded).
+- **Fix**: moved candidate resolution into `DriverInstall.candidateSourceURLs(bundleURL:resourceURL:)` walking 5 levels up to `.../build/Driver/ClearMicVirtualMic.driver`.
+- **Coverage**: `DriverInstallTests.testCandidateSourceURLsFollowPriorityOrderAndWalkUpToBuildRoot` and `testFindSourceURLWithTemporaryFilesystem` (Swift execution pending macOS CI).
+
+### A16. CI `macos-14` runner retired; `Scripts/build.sh` masked `xcodebuild` failures; stale comments
+- GitHub Actions run `50696215358` failed the `macos-14` job immediately (`The configuration 'macos-14-arm64-us-default' is not supported`) while `macos-15` tests and Release app build both passed. Updated `.github/workflows/ci.yml` to run on `macos-15`, added `bash Scripts/check-version.sh`, verified the embedded driver and `codesign --verify --deep --strict` in the `app` job.
+- `Scripts/build.sh` previously piped `xcodebuild` into `grep ... || true`, allowing a failed rebuild to succeed if a stale `ClearMic.app` remained in `DerivedData`. It now logs to a temp file and propagates `xcodebuild`'s exit status (printing the last 30 lines on failure).
+- `Scripts/package.sh` now runs `Scripts/check-version.sh`, removes stale "(or its onboarding)" wording from `Install Virtual Mic.command`, and writes `dist/SHA256SUMS.txt`.
+- `Scripts/install-driver.sh` header comment updated (no longer claims the app never installs the driver).
+- `Sources/CDSP/src/engine.c` top comment updated (`1200 samples (25 ms)` instead of stale `1440 samples (30 ms)`).
 
 ## B. Design changes made during the audit
 
@@ -132,6 +154,10 @@ Each finding lists what was wrong, the fix, and how it is now covered. Nothing h
 - Missing virtual microphone and missing permission are distinct states with distinct banners.
 - The Audio Test refuses playback when the system output is virtual and auto-mutes ClearMic's
   output while playing so the comparison cannot loop back into the virtual microphone.
+
+### B3. Pure app-side driver-install and key-filter helpers moved into `ClearMicCore` (T5)
+- **Before**: `driverSourceURL()`, `shellQuoted()`, `appleScriptEscaped()`, cancel/error formatting, and the beep-silencer pass-through predicate lived directly inside `App/ClearMicApp/`, so SwiftPM tests could not exercise them.
+- **After**: extracted to `Sources/ClearMicCore/DriverInstall.swift` and `Sources/ClearMicCore/KeyEventFilter.swift`, delegated to from `AppModel.swift` and `ClearMicApp.swift`, and covered by `Tests/ClearMicCoreTests/AppHelpersTests.swift`. (Compilation and execution await macOS Swift toolchain / CI.)
 
 ## C. Remaining risks and known limitations
 

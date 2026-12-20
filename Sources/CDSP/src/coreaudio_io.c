@@ -24,7 +24,9 @@
 #include <AudioUnit/AudioUnit.h>
 #include <CoreAudio/CoreAudio.h>
 
-#define CM_IO_SCRATCH_FRAMES 8192
+#define CM_IO_SCRATCH_FRAMES 8192u
+#define CM_IO_MAX_CAPTURE_CHANNELS 8u
+#define CM_IO_MAX_PLAYBACK_CHANNELS 2u
 
 /* ---------------- HAL property helpers ---------------- */
 static double cm_hal_nominal_rate(AudioDeviceID dev) {
@@ -80,6 +82,7 @@ struct cm_capture_io {
     UInt32 channels;
     double sample_rate;
     float *scratch;
+    size_t scratch_cap; /* capacity in floats */
     AudioBufferList *abl;
     _Atomic uint64_t callbacks;
     _Atomic uint64_t render_errors;
@@ -97,9 +100,12 @@ static OSStatus cm_capture_au_callback(void *inRefCon, AudioUnitRenderActionFlag
     cm_engine *e = io->engine;
     if (!e || atomic_load_explicit(&io->running, memory_order_relaxed) == 0) return noErr;
     UInt32 ch = io->channels;
+    if (ch == 0 || ch > CM_IO_MAX_CAPTURE_CHANNELS) return noErr;
     UInt32 n = inNumberFrames;
     if (n == 0) return noErr;
-    if (n > CM_IO_SCRATCH_FRAMES) n = CM_IO_SCRATCH_FRAMES;
+    UInt32 max_frames = (UInt32)(io->scratch_cap / (size_t)ch);
+    if (max_frames > CM_IO_SCRATCH_FRAMES) max_frames = CM_IO_SCRATCH_FRAMES;
+    if (n > max_frames) n = max_frames;
     io->abl->mNumberBuffers = 1;
     io->abl->mBuffers[0].mNumberChannels = ch;
     io->abl->mBuffers[0].mDataByteSize = n * ch * (UInt32)sizeof(float);
@@ -127,7 +133,8 @@ cm_status cm_capture_create(cm_capture_io **out, uint32_t device_id) {
 
     cm_capture_io *io = (cm_capture_io *)calloc(1, sizeof(cm_capture_io));
     if (!io) return CM_ERR_NO_MEMORY;
-    io->scratch = (float *)calloc(CM_IO_SCRATCH_FRAMES, sizeof(float));
+    io->scratch_cap = (size_t)CM_IO_SCRATCH_FRAMES * (size_t)CM_IO_MAX_CAPTURE_CHANNELS;
+    io->scratch = (float *)calloc(io->scratch_cap, sizeof(float));
     io->abl = (AudioBufferList *)calloc(1, sizeof(AudioBufferList));
     if (!io->scratch || !io->abl) {
         free(io->scratch);
@@ -151,19 +158,21 @@ cm_status cm_capture_create(cm_capture_io **out, uint32_t device_id) {
 
     double rate = cm_hal_nominal_rate((AudioDeviceID)device_id);
     UInt32 dev_ch = cm_hal_channels((AudioDeviceID)device_id, kAudioObjectPropertyScopeInput);
+    UInt32 negotiated_ch = 1;
     {
         UInt32 cand[3] = {1u, 2u, dev_ch};
         OSStatus last = kAudioUnitErr_FormatNotSupported;
         int ok = 0;
         for (int i = 0; i < 3; i++) {
             UInt32 ch = cand[i];
-            if (ch == 0 || ch > 8) continue;
+            if (ch == 0 || ch > CM_IO_MAX_CAPTURE_CHANNELS) continue;
             if ((i == 1 && ch == cand[0]) || (i == 2 && (ch == cand[0] || ch == cand[1]))) continue;
             AudioStreamBasicDescription fmt = cm_io_asbd(rate, ch);
             // Input bus 1: the device side is scope Input, the client (callback) side is scope Output.
             last = AudioUnitSetProperty(io->unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1, &fmt,
                                         sizeof(fmt));
             if (last == noErr) {
+                negotiated_ch = ch;
                 ok = 1;
                 break;
             }
@@ -186,7 +195,7 @@ cm_status cm_capture_create(cm_capture_io **out, uint32_t device_id) {
     err = AudioUnitInitialize(io->unit);
     if (err != noErr) goto fail;
 
-    io->channels = 1;
+    io->channels = negotiated_ch;
     io->sample_rate = rate;
     {
         AudioStreamBasicDescription actual;
@@ -194,6 +203,7 @@ cm_status cm_capture_create(cm_capture_io **out, uint32_t device_id) {
         if (AudioUnitGetProperty(io->unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1, &actual, &size) ==
                 noErr &&
             actual.mChannelsPerFrame > 0) {
+            if (actual.mChannelsPerFrame > CM_IO_MAX_CAPTURE_CHANNELS) goto fail;
             io->channels = actual.mChannelsPerFrame;
             if (actual.mSampleRate > 0.0) io->sample_rate = actual.mSampleRate;
         }
@@ -276,6 +286,7 @@ struct cm_playback_io {
     UInt32 channels;
     double sample_rate;
     float *scratch;
+    size_t scratch_cap; /* capacity in floats */
     _Atomic uint64_t callbacks;
     _Atomic uint32_t last_frames;
 };
@@ -292,9 +303,11 @@ static OSStatus cm_playback_au_callback(void *inRefCon, AudioUnitRenderActionFla
     if (!ioData || ioData->mNumberBuffers == 0) return noErr;
 
     UInt32 ch = io->channels;
-    if (ch < 1) ch = 1;
+    if (ch < 1 || ch > CM_IO_MAX_PLAYBACK_CHANNELS) return noErr;
     UInt32 n = inNumberFrames;
-    if (n > CM_IO_SCRATCH_FRAMES) n = CM_IO_SCRATCH_FRAMES;
+    UInt32 max_frames = (UInt32)(io->scratch_cap / (size_t)ch);
+    if (max_frames > CM_IO_SCRATCH_FRAMES) max_frames = CM_IO_SCRATCH_FRAMES;
+    if (n > max_frames) n = max_frames;
     UInt32 scratch_bytes = n * ch * (UInt32)sizeof(float);
 
     if (io->engine && atomic_load_explicit(&io->running, memory_order_relaxed)) {
@@ -331,7 +344,8 @@ cm_status cm_playback_create(cm_playback_io **out, uint32_t device_id) {
 
     cm_playback_io *io = (cm_playback_io *)calloc(1, sizeof(cm_playback_io));
     if (!io) return CM_ERR_NO_MEMORY;
-    io->scratch = (float *)calloc((size_t)CM_IO_SCRATCH_FRAMES * 2u, sizeof(float));
+    io->scratch_cap = (size_t)CM_IO_SCRATCH_FRAMES * (size_t)CM_IO_MAX_PLAYBACK_CHANNELS;
+    io->scratch = (float *)calloc(io->scratch_cap, sizeof(float));
     if (!io->scratch) {
         free(io);
         return CM_ERR_NO_MEMORY;
@@ -345,18 +359,20 @@ cm_status cm_playback_create(cm_playback_io **out, uint32_t device_id) {
 
     double rate = cm_hal_nominal_rate((AudioDeviceID)device_id);
     UInt32 dev_ch = cm_hal_channels((AudioDeviceID)device_id, kAudioObjectPropertyScopeOutput);
+    UInt32 negotiated_ch = 2;
     {
         UInt32 cand[3] = {2u, dev_ch, 1u};
         OSStatus last = kAudioUnitErr_FormatNotSupported;
         int ok = 0;
         for (int i = 0; i < 3; i++) {
             UInt32 ch = cand[i];
-            if (ch == 0 || ch > 2) continue;
+            if (ch == 0 || ch > CM_IO_MAX_PLAYBACK_CHANNELS) continue;
             if ((i == 1 && ch == cand[0]) || (i == 2 && (ch == cand[0] || ch == cand[1]))) continue;
             AudioStreamBasicDescription fmt = cm_io_asbd(rate, ch);
             last = AudioUnitSetProperty(io->unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &fmt,
                                         sizeof(fmt));
             if (last == noErr) {
+                negotiated_ch = ch;
                 ok = 1;
                 break;
             }
@@ -376,7 +392,7 @@ cm_status cm_playback_create(cm_playback_io **out, uint32_t device_id) {
     err = AudioUnitInitialize(io->unit);
     if (err != noErr) goto fail;
 
-    io->channels = 2;
+    io->channels = negotiated_ch;
     io->sample_rate = rate;
     {
         AudioStreamBasicDescription actual;
@@ -384,6 +400,7 @@ cm_status cm_playback_create(cm_playback_io **out, uint32_t device_id) {
         if (AudioUnitGetProperty(io->unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &actual, &size) ==
                 noErr &&
             actual.mChannelsPerFrame > 0) {
+            if (actual.mChannelsPerFrame > CM_IO_MAX_PLAYBACK_CHANNELS) goto fail;
             io->channels = actual.mChannelsPerFrame;
             if (actual.mSampleRate > 0.0) io->sample_rate = actual.mSampleRate;
         }

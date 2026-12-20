@@ -105,8 +105,8 @@ final class AppModel: ObservableObject {
             devices.refresh()
             if virtualOutput == nil && AppModel.driverSourceURL() != nil {
                 let defaults = UserDefaults.standard
-                if !defaults.bool(forKey: "clearmic.driverAutoInstallOffered") {
-                    defaults.set(true, forKey: "clearmic.driverAutoInstallOffered")
+                if !defaults.bool(forKey: DriverInstall.autoInstallOfferedKey) {
+                    defaults.set(true, forKey: DriverInstall.autoInstallOfferedKey)
                     await installVirtualMic()
                     return
                 }
@@ -122,26 +122,7 @@ final class AppModel: ObservableObject {
     /// (`Contents/Resources`, placed there by `Scripts/build.sh`), next to the app in the release
     /// folder (`driver/`), or in the source checkout (`build/Driver/`).
     static func driverSourceURL() -> URL? {
-        let fm = FileManager.default
-        var candidates: [URL] = []
-        if let res = Bundle.main.resourceURL {
-            candidates.append(res.appendingPathComponent("ClearMicVirtualMic.driver"))
-        }
-        let parent = Bundle.main.bundleURL.deletingLastPathComponent()
-        candidates.append(parent.appendingPathComponent("driver/ClearMicVirtualMic.driver"))
-        candidates.append(parent.appendingPathComponent("ClearMicVirtualMic.driver"))
-        var up = Bundle.main.bundleURL   // .../build/DerivedData/Build/Products/<config>/ClearMic.app
-        for _ in 0..<4 { up = up.deletingLastPathComponent() }
-        candidates.append(up.appendingPathComponent("Driver/ClearMicVirtualMic.driver"))
-        return candidates.first { fm.fileExists(atPath: $0.path) }
-    }
-
-    private static func shellQuoted(_ s: String) -> String {
-        "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
-    }
-
-    private static func appleScriptEscaped(_ s: String) -> String {
-        s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        DriverInstall.findSourceURL(bundleURL: Bundle.main.bundleURL, resourceURL: Bundle.main.resourceURL)
     }
 
     /// Copies ClearMic's bundled virtual microphone driver into /Library/Audio/Plug-Ins/HAL using
@@ -160,18 +141,7 @@ final class AppModel: ObservableObject {
         defer { installingDriver = false }
 
         log("Installing virtual microphone driver (admin prompt)")
-        let dest = "/Library/Audio/Plug-Ins/HAL/ClearMicVirtualMic.driver"
-        let q = AppModel.shellQuoted
-        let cmd = [
-            "mkdir -p '/Library/Audio/Plug-Ins/HAL'",
-            "rm -rf " + q(dest),
-            "ditto " + q(src.path) + " " + q(dest),
-            "chown -R root:wheel " + q(dest),
-            "chmod -R go-w " + q(dest),
-            "killall coreaudiod || true",
-        ].joined(separator: "; ")
-        let prompt = "ClearMic wants to install its own virtual microphone driver (one-time; nothing is downloaded)."
-        let script = "do shell script \"\(AppModel.appleScriptEscaped(cmd))\" with administrator privileges with prompt \"\(AppModel.appleScriptEscaped(prompt))\""
+        let script = DriverInstall.installAppleScript(sourcePath: src.path)
 
         let result = await Task.detached(priority: .userInitiated) { () -> (Int32, String) in
             let p = Process()
@@ -188,11 +158,10 @@ final class AppModel: ObservableObject {
 
         if result.0 != 0 {
             let msg = result.1.trimmingCharacters(in: .whitespacesAndNewlines)
-            if msg.contains("User canceled") || msg.contains("-128") {
-                driverInstallError = "Install was cancelled. Press Install Virtual Microphone to try again."
+            driverInstallError = DriverInstall.failureMessage(exitStatus: result.0, stderr: msg)
+            if DriverInstall.isUserCancellation(stderr: msg) {
                 log("Virtual microphone install cancelled")
             } else {
-                driverInstallError = "Could not install the virtual microphone: \(msg.isEmpty ? "osascript exited \(result.0)" : msg)"
                 log("Virtual microphone install failed: \(msg)")
             }
             return false

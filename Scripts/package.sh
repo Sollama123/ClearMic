@@ -15,6 +15,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 
+bash Scripts/check-version.sh
+
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' App/Info.plist)"
 APP="build/DerivedData/Build/Products/Release/ClearMic.app"
 DIST="$ROOT/dist/ClearMic-$VERSION"
@@ -66,7 +68,7 @@ $SUDO chmod -R go-w "$DEST"
 $SUDO killall coreaudiod 2>/dev/null || true
 sleep 2
 echo
-echo "Installed. Open ClearMic (or its onboarding) and press Check Again; “ClearMic Virtual Mic”"
+echo "Installed. Open ClearMic and press Check Again; “ClearMic Virtual Mic”"
 echo "will appear in the microphone list of your call apps."
 read -r -p "Press Return to close." _
 CMD
@@ -119,7 +121,16 @@ fi
 
 echo
 echo "== Checksums"
-( cd "$ROOT/dist" && shasum -a 256 "ClearMic-$VERSION.zip" "ClearMic-$VERSION.dmg" 2>/dev/null || true )
+(
+  cd "$ROOT/dist"
+  FILES=("ClearMic-$VERSION.zip")
+  [[ -f "ClearMic-$VERSION.dmg" ]] && FILES+=("ClearMic-$VERSION.dmg")
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "${FILES[@]}" | tee "SHA256SUMS.txt"
+  elif command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "${FILES[@]}" | tee "SHA256SUMS.txt"
+  fi
+)
 echo
 echo "Note: ad-hoc signed, not notarized. On another Mac the first launch needs"
 echo "System Settings > Privacy & Security > 'Open Anyway' (or right-click > Open)."

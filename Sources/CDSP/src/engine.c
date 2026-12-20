@@ -16,7 +16,7 @@
  *     RNNoise algorithmic delay      960 samples (20 ms) + 0.5 frame framing average
  *     transient suppressor look-ahead 24 samples (0.5 ms)
  *     resampler group delay          15 samples each side (~0.6 ms)
- *     output ring target             1440 samples (30 ms)
+ *     output ring target             1200 samples (25 ms)
  */
 #include "cm_internal.h"
 

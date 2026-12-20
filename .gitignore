@@ -16,3 +16,6 @@ dist/
 .DS_Store
 # XcodeGen output (regenerate from project.yml)
 ClearMic.xcodeproj/
+
+# Handoff PDFs are deliverables, not source
+handoff/

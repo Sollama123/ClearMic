@@ -69,12 +69,27 @@ private struct DashboardContent: View {
     // MARK: Banners
 
     @ViewBuilder private var banners: some View {
-        if let banner = model.banner, !model.controller.state.isRunning || model.controller.state == .missingVirtualMicrophone {
-            infoBanner(icon: "exclamationmark.triangle.fill", tint: .orange, text: banner) {
-                if model.controller.state == .missingVirtualMicrophone {
+        if model.virtualOutput == nil {
+            if model.installingDriver {
+                infoBanner(icon: "arrow.down.circle.fill", tint: .accentColor,
+                           text: "Installing ClearMic's virtual microphone — confirm with your admin password in the system dialog (nothing is downloaded).") {
+                    ProgressView().controlSize(.small)
+                }
+            } else {
+                infoBanner(icon: "mic.badge.plus", tint: .orange,
+                           text: model.driverInstallError ?? "ClearMic's virtual microphone isn't installed yet. It ships with ClearMic (no download) — one click installs it and macOS asks for your admin password once.") {
+                    if model.canInstallVirtualMic {
+                        Button("Install Virtual Microphone…") { Task { await model.installVirtualMic() } }
+                            .buttonStyle(.borderedProminent)
+                    }
                     Button("How…") { showVirtualMicHelp = true }
                     Button("Check Again") { model.recheckDevices() }
-                } else if case .waitingForDevice = model.controller.state {
+                }
+            }
+        }
+        if let banner = model.banner, !model.controller.state.isRunning, model.controller.state != .missingVirtualMicrophone {
+            infoBanner(icon: "exclamationmark.triangle.fill", tint: .orange, text: banner) {
+                if case .waitingForDevice = model.controller.state {
                     Button("Check Again") { model.recheckDevices() }
                 } else if case .failed = model.controller.state {
                     Button("Retry") { model.start() }
@@ -89,13 +104,6 @@ private struct DashboardContent: View {
                 Button(model.permission == .notDetermined ? "Allow Microphone" : "Open System Settings") {
                     model.requestMicrophonePermission()
                 }
-            }
-        }
-        if model.virtualOutput == nil && model.controller.state != .missingVirtualMicrophone {
-            infoBanner(icon: "mic.badge.plus", tint: .orange,
-                       text: "ClearMic's virtual microphone isn't installed yet. It ships with ClearMic (no download); installing it is a one-time admin step so call apps can select it.") {
-                Button("How…") { showVirtualMicHelp = true }
-                Button("Check Again") { model.recheckDevices() }
             }
         }
     }

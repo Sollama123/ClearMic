@@ -26,7 +26,7 @@ private struct SettingsContent: View {
                 }
                 .disabled(model.controller.state.isRunning || model.controller.state == .starting)
                 LabeledContent("Virtual microphone") {
-                    Text(model.virtualOutput.map { "\($0.name) (\(Int($0.nominalSampleRate)) Hz)" + (model.isOwnVirtualMic ? "" : " — fallback") } ?? "Not installed — run Scripts/install-driver.sh, then Check Again")
+                    Text(model.virtualOutput.map { "\($0.name) (\(Int($0.nominalSampleRate)) Hz)" + (model.isOwnVirtualMic ? "" : " — fallback") } ?? "Not installed — press Install Virtual Microphone… on the dashboard, then Check Again")
                         .foregroundStyle(model.virtualOutput == nil ? .orange : .primary)
                 }
                 LabeledContent("Default output") {

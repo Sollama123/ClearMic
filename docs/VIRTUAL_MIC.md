@@ -31,7 +31,14 @@ Scripts/uninstall-driver.sh   # removes it again, restarts coreaudiod
 
 Both prompt before doing anything and use `sudo` only for the copy, `chown root:wheel`, `chmod go-w`, and `killall coreaudiod`. `--yes` skips the prompt. In the packaged release folder the same steps are double-clickable scripts: **Install Virtual Mic.command** and **Uninstall Virtual Mic.command**.
 
-- ClearMic.app itself **never** downloads, installs, or asks for admin rights. It only looks for the device and reports honestly when it is missing ("Virtual microphone not installed").
+- ClearMic.app never downloads anything. The driver is embedded in the app bundle
+  (`Contents/Resources/ClearMicVirtualMic.driver`, added by `Scripts/build.sh`). On first launch —
+  or whenever the device is missing and the app has not offered before — it copies the driver into
+  `/Library/Audio/Plug-Ins/HAL`, `chown root:wheel`, `chmod go-w` and `killall coreaudiod` through
+  the standard macOS administrator dialog (`osascript -e 'do shell script … with administrator
+  privileges with prompt "…"'`), then waits for **ClearMic Virtual Mic** to appear and starts.
+  Cancelling the dialog leaves everything untouched; the dashboard banner then offers **Install
+  Virtual Microphone…**, **How…** and **Check Again**.
 - BlackHole 2ch keeps working as a fallback if it is already installed; ClearMic prefers its own driver when both exist (`DeviceSelection.virtualOutput`).
 - Uninstalling is `sudo rm -rf` of one directory plus a `coreaudiod` restart; there are no launch agents, daemons, kernel extensions, or receipts.
 
@@ -41,10 +48,17 @@ Both prompt before doing anything and use `sudo` only for the copy, `chown root:
 - `clang -bundle` builds a universal (arm64 + x86_64) bundle; ad-hoc `codesign` succeeds; the plist factory/type UUIDs match the exported factory symbol.
 - `Driver/driver_smoke_test.c` loads the bundled executable with CFPlugIn, reads the factory UUID and symbol name from the bundle's Info.plist, instantiates the interface and drives the full vtable with a fake host: object model, every property's size/data (plug-in, device, both streams, unknown object/property errors, read-only enforcement), `StartIO`/`StopIO` counting, `GetZeroTimeStamp` monotonicity and period, `WillDoIOOperation`, 480-frame bit-exact loopback, consecutive blocks, reading an earlier block back, ring wrap-around for both write and a split read, stale-read silence, wrong stream/operation rejection, restart silence.
 
-**Not verified here (needs your Mac + admin password):**
-- That `coreaudiod` loads the ad-hoc-signed bundle on macOS 13–27 (the host has stricter code-signing expectations than CFPlugIn in a user process). If `log stream --predicate 'process == "coreaudiod"'` shows a load failure, re-sign with a Developer ID or check the bundle's ownership/permissions (`root:wheel`, `go-w`).
-- That a fresh `coreaudiod` publishes **ClearMic Virtual Mic** to HAL clients (`clearmic-dsp info` or `system_profiler SPAudioDataType` should list it).
-- Actual audio through the driver into Zoom/Meet/Discord/Teams, latency, and behaviour under sample-rate mismatches (a call app opening the device at 44.1 kHz forces the HAL to convert; our ring is at 48 kHz — ClearMic's own engine resamples to the device rate, which is 48 kHz).
+**Verified on a real Mac (macOS 27.0.1, arm64; driver installed from the app's first-launch admin prompt):**
+- `coreaudiod` loaded the ad-hoc-signed bundle from `/Library/Audio/Plug-Ins/HAL/ClearMicVirtualMic.driver` (owner `root:wheel`) without any signing complaint.
+- `system_profiler SPAudioDataType` lists **ClearMic Virtual Mic**: Manufacturer ClearMic, Transport Virtual, 2 input / 2 output channels, 48 kHz.
+- `swift Scripts/live-loopback-check.swift` (AVAudioEngine on the real HAL, both streams on ClearMic Virtual Mic): idle → peak 0.0000 (silence, stale-read guard working); 2 s of 1 kHz stereo sine at amplitude 0.25 played into its output stream while recording its input stream → peak 0.2500, RMS 0.1450 over the 2.6 s window (≈ 0.1768 steady-state), `LOOPBACK OK`, exit 0.
+- ClearMic.app with the driver present: dashboard pill **Enhancing**, routing "MacBook Air Microphone → ClearMic Virtual Mic → virtual mic", 48000 Hz → 48000 Hz.
+
+**Not verified yet:**
+- Recording from ClearMic Virtual Mic inside Zoom / Google Meet / Discord / Microsoft Teams (see `HARDWARE_CHECKLIST.md` §6).
+- macOS 13–15 and Intel Macs (loaded only on macOS 27.0.1 arm64 so far).
+- Clients opening the device at 44.1 / 96 kHz (the HAL converts; our loopback ring is 48 kHz).
+- Real speech through the full chain (the loopback test used a tone; the live dashboard showed `−120 dBFS` because nobody was speaking during the capture).
 
 Track these in [`HARDWARE_CHECKLIST.md`](HARDWARE_CHECKLIST.md). If the driver fails to load, ClearMic still works with BlackHole 2ch.
 
@@ -53,3 +67,4 @@ Track these in [`HARDWARE_CHECKLIST.md`](HARDWARE_CHECKLIST.md). If the driver f
 1. `Scripts/uninstall-driver.sh` (or Uninstall Virtual Mic.command).
 2. Drag `ClearMic.app` to the Trash.
 3. Optionally remove `~/Library/Preferences/com.clearmic.ClearMic.plist` (settings) — ClearMic writes nothing else outside its sandbox-free preferences and the app bundle.
+   The one-time flag `clearmic.driverAutoInstallOffered` lives in that plist (it stops the automatic admin prompt from reappearing after you cancel it; the dashboard button still works).

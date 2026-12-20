@@ -112,18 +112,26 @@ Correlation 0.999566 with input, RMS −19.75 → −19.75 dBFS (−0.01 dB), 8�
 
 A 10 ms block is 10 000 µs; average processing is ~1.7 % of it. The Natural max of 4626 µs is a one-off outlier on the first block of the process (page faults / warm-up); the other profiles' max is ~210 µs. Not a long-run soak — see §6.
 
+### Live driver on real `coreaudiod` (macOS 27.0.1, arm64)
+
+Run after the app's first-launch admin prompt installed `ClearMicVirtualMic.driver` (owner `root:wheel`, ad-hoc signed) into `/Library/Audio/Plug-Ins/HAL`:
+
+- `system_profiler SPAudioDataType` → **ClearMic Virtual Mic**: Manufacturer ClearMic, Transport Virtual, 2 in / 2 out, 48 kHz.
+- `swift Scripts/live-loopback-check.swift` (ClearMic stopped) → `idle peak 0.0 | tone: samples ~142k rms 0.1450 peak 0.2500` → `LOOPBACK OK`, exit 0. It plays 2 s of 1 kHz stereo sine (amplitude 0.25) into the device's output stream via AVAudioEngine and records the input stream: silence when idle, exact tone peak when playing.
+- ClearMic.app dashboard with the driver installed: pill **Enhancing**, routing "MacBook Air Microphone → ClearMic Virtual Mic → virtual mic". Microphone TCC prompt was granted on this Mac; nobody spoke during the capture, so the meters showed −120 dBFS.
+
 ## 5. Application and scripts
 
 - `xcodebuild -project ClearMic.xcodeproj -scheme ClearMic -configuration Debug build` → **BUILD SUCCEEDED**; bundle contains `AppIcon.icns`, `Assets.car`, `CFBundleShortVersionString 0.3.0-beta.1`, `NSMicrophoneUsageDescription`, ad-hoc signature with `com.apple.security.device.audio-input`.
 - App launched; dashboard window captured with `screencapture -l <windowid>` and inspected: status pill, banners (permission, virtual mic), routing row "Virtual mic not installed", profile picker at Balanced, sliders, toggles. Icon previews (1024, 256) inspected.
 - **UI click-through was not done.** Pointer control on the user's session was not used, and the microphone TCC prompt needs the user. First-launch permission prompt, Audio Test playback, Calibration, Settings and menu bar interactions are covered only by their unit-tested logic and by `HARDWARE_CHECKLIST.md` §3–§6.
-- Scripts executed in this environment: `build-driver.sh`, `test-driver.sh`, `make-icon.sh`, `build.sh`, `test.sh`, `package.sh`, `diagnose.sh`. `bootstrap.sh`, `run.sh`, `install-driver.sh`, `uninstall-driver.sh` were written but not run end-to-end here (`install-driver.sh`/`uninstall-driver.sh` need admin rights and change the system; `run.sh` launches the app via `open`).
+- Scripts executed in this environment: `build-driver.sh`, `test-driver.sh`, `make-icon.sh`, `build.sh`, `test.sh`, `package.sh`, `diagnose.sh`, `live-loopback-check.swift`. `bootstrap.sh`, `run.sh`, `install-driver.sh`, `uninstall-driver.sh` were written but not run end-to-end here (`install-driver.sh`/`uninstall-driver.sh` duplicate what the app's first-launch admin prompt did).
 
 ## 6. Not covered (honest list)
 
 | Item | Why | Where it is tracked |
 |---|---|---|
-| `coreaudiod` loading `ClearMicVirtualMic.driver` | needs install into `/Library/Audio/Plug-Ins/HAL` with admin rights | `HARDWARE_CHECKLIST.md` §2, `CODE_AUDIT.md` C1 |
+| `coreaudiod` loading `ClearMicVirtualMic.driver` on macOS 13–15 / Intel, 44.1 kHz clients | only macOS 27.0.1 arm64 was tested | `HARDWARE_CHECKLIST.md` §2 |
 | Audio through the driver into Zoom / Meet / Discord / Teams | needs a real call | `HARDWARE_CHECKLIST.md` §6 |
 | Real microphones (built-in, USB) and sample-rate changes | needs hardware + permission | `HARDWARE_CHECKLIST.md` §4, §7 |
 | TCC microphone prompt, denial path | needs interactive user | §3 |

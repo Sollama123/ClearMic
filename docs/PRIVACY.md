@@ -29,6 +29,7 @@ Only user preferences in the app's own `UserDefaults` domain (`com.clearmic.Clea
 | `clearmic.hotkeyEnabled` | whether ⌃⌥⌘M mute hotkey is active |
 | `clearmic.testRecordingSeconds` | 3–20 s test length |
 | `clearmic.meterRefreshReduced` | low-refresh meters flag |
+| `clearmic.driverAutoInstallOffered` | set once after the first-launch admin prompt, so cancelling it is not re-asked every launch (the dashboard button still installs) |
 
 Nothing else is written: no logs, no audio, no database, no cookies, no caches. Uninstalling =
 delete the app, optionally `defaults delete com.clearmic.ClearMic`, and run
@@ -56,8 +57,8 @@ speech content, no file paths, no user name, no serial numbers.
 
 | Permission | When | Why |
 |---|---|---|
-| Microphone (TCC) | First time you press Start or Allow Microphone | To read the microphone. Declared in `NSMicrophoneUsageDescription`. |
-| Admin rights (only for `Scripts/install-driver.sh` / **Install Virtual Mic.command**) | When **you** run the installer | Copy ClearMic's virtual microphone driver to `/Library/Audio/Plug-Ins/HAL` and restart `coreaudiod`. The app itself never asks for admin rights. |
+| Microphone (TCC) | First launch (system prompt) or Allow Microphone | To read the microphone. Declared in `NSMicrophoneUsageDescription`. |
+| Admin password (macOS administrator dialog) | First launch when the virtual microphone is missing (once; or when you press **Install Virtual Microphone…** / run `Scripts/install-driver.sh`) | Copy the driver bundled inside the app to `/Library/Audio/Plug-Ins/HAL`, `chown root:wheel`, `chmod go-w`, restart `coreaudiod`. Nothing is downloaded; the password goes only to macOS's own authorization dialog, never to ClearMic. |
 | Launch at login | Only if you switch it on | `SMAppService.mainApp` registration (macOS 13+). |
 
 No Accessibility permission, no Screen Recording, no Input Monitoring, no event taps: the mute

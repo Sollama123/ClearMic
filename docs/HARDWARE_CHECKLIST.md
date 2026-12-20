@@ -27,8 +27,17 @@ Legend: ☐ pass / fail / blocked — fill in, attach Diagnostics text on failur
 
 ## 2. Virtual microphone driver install (one-time, admin)
 
-- ☐ `Scripts/install-driver.sh` (or double-click **Install Virtual Mic.command**) — prompts,
-  asks for admin password, prints "Installed: /Library/Audio/Plug-Ins/HAL/ClearMicVirtualMic.driver".
+> Done on this Mac (macOS 27.0.1 arm64) through the app's first-launch admin prompt: `system_profiler`
+> lists ClearMic Virtual Mic and `swift Scripts/live-loopback-check.swift` printed `LOOPBACK OK`.
+> Still to repeat on other macOS versions / Intel Macs, and for the uninstall/reinstall line.
+
+- ☐ Fresh launch with the driver absent: ClearMic shows the macOS admin dialog
+  ("ClearMic wants to install its own virtual microphone driver…"); entering the password copies
+  the bundled driver, restarts `coreaudiod`, the banner clears and the dashboard starts (or shows
+  "Enhancing"). Cancelling it shows the banner with **Install Virtual Microphone…** / **How…** /
+  **Check Again** and changes nothing.
+- ☐ `Scripts/install-driver.sh` (or double-click **Install Virtual Mic.command**) — same result by
+  hand; prompts, asks for admin password, prints "Installed: /Library/Audio/Plug-Ins/HAL/ClearMicVirtualMic.driver".
 - ☐ `ls -la /Library/Audio/Plug-Ins/HAL/ClearMicVirtualMic.driver/Contents/MacOS/` shows
   `ClearMicVirtualMic`, owner `root:wheel`.
 - ☐ `system_profiler SPAudioDataType` (or `clearmic-dsp info`) lists **ClearMic Virtual Mic**
@@ -36,6 +45,8 @@ Legend: ☐ pass / fail / blocked — fill in, attach Diagnostics text on failur
   `log show --last 2m --predicate 'process == "coreaudiod"' | grep -i clearmic` and attach output.
 - ☐ System Settings › Sound › Input shows "ClearMic Virtual Mic" (and it is not selected as the
   system input by default, which is fine).
+- ☐ `swift Scripts/live-loopback-check.swift` (with ClearMic stopped) prints `LOOPBACK OK`
+  (idle peak 0.0, tone peak 0.250, exit 0).
 - ☐ Reboot → the device is still listed (persisted across restart).
 - ☐ `Scripts/uninstall-driver.sh` removes it and `system_profiler` no longer lists it; reinstall.
 

@@ -117,7 +117,7 @@ Source: `Sources/CDSP/src/dsp_stages.c`, `cm_transient_state` in `cm_internal.h`
 
 ## 8. Virtual microphone driver
 
-See [`VIRTUAL_MIC.md`](VIRTUAL_MIC.md). Summary: `Driver/cmm_virtual_mic.c` is an AudioServerPlugIn implementing one fixed device (2 ch, 48 kHz float32) with a 65 536-frame sample-time-indexed loopback ring, host-clock zero timestamps (period 16 384), and only `ReadInput`/`WriteMix` IO operations. `Scripts/build-driver.sh` builds a universal ad-hoc-signed bundle; `Scripts/install-driver.sh` copies it to `/Library/Audio/Plug-Ins/HAL` with `sudo` and restarts `coreaudiod`. ClearMic uses it when present, otherwise BlackHole 2ch.
+See [`VIRTUAL_MIC.md`](VIRTUAL_MIC.md). Summary: `Driver/cmm_virtual_mic.c` is an AudioServerPlugIn implementing one fixed device (2 ch, 48 kHz float32) with a 65 536-frame sample-time-indexed loopback ring, host-clock zero timestamps (period 16 384), and only `ReadInput`/`WriteMix` IO operations. `Scripts/build-driver.sh` builds a universal ad-hoc-signed bundle; `Scripts/build.sh` embeds it in `ClearMic.app/Contents/Resources`. On first launch `AppModel.onLaunch()` asks for microphone access if undecided, then calls `installVirtualMic()`: `osascript … with administrator privileges` shows the standard admin dialog, copies the driver to `/Library/Audio/Plug-Ins/HAL`, restarts `coreaudiod`, polls for the device and starts the engine. `Scripts/install-driver.sh` does the same by hand. ClearMic uses its own driver when present, otherwise BlackHole 2ch.
 
 ## 9. Concurrency model
 
@@ -138,7 +138,7 @@ See [`VIRTUAL_MIC.md`](VIRTUAL_MIC.md). Summary: `Driver/cmm_virtual_mic.c` is a
 |---|---|---|
 | Mic permission not granted | `.needsPermission` | orange banner "Allow Microphone"/"Open System Settings" |
 | Saved microphone unplugged | `.waitingForDevice(msg)` + reconnect loop | banner, "Waiting…" button, auto-recovers when it returns, fails after the policy's attempts |
-| No virtual microphone (neither own driver nor BlackHole) | `.missingVirtualMicrophone` | banner "ClearMic's virtual microphone isn't installed yet… How… / Check Again", pill "Virtual mic missing" |
+| No virtual microphone (neither own driver nor BlackHole) | `.missingVirtualMicrophone` | banner with **Install Virtual Microphone…** / **How…** / **Check Again** (first launch prompts for the admin install automatically), pill "Virtual mic missing" |
 | Backend fails to start (device busy, Core Audio error) | `.failed(detail)` | banner with the error and Retry |
 | Sample-rate change or device set change while running | restarts the graph in place | state returns to Enhancing |
 | Wake from sleep with a device gone | stops + restarts | as above |

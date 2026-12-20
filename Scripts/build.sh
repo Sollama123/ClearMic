@@ -40,4 +40,15 @@ if [[ ! -d "$APP" ]]; then
   echo "Build failed: $APP not found" >&2
   exit 1
 fi
+
+# Embed ClearMic's own virtual microphone driver so the app can install it with one click
+# (the dashboard button / first-launch admin prompt). Re-sign ad-hoc because the bundle changed.
+DRIVER="build/Driver/ClearMicVirtualMic.driver"
+if [[ -d "$DRIVER" ]]; then
+  rm -rf "$APP/Contents/Resources/ClearMicVirtualMic.driver"
+  mkdir -p "$APP/Contents/Resources"
+  ditto "$DRIVER" "$APP/Contents/Resources/ClearMicVirtualMic.driver"
+  codesign --force --deep --sign - --options runtime --entitlements App/ClearMic.entitlements "$APP" >/dev/null
+  echo "==> Embedded virtual microphone driver in $APP/Contents/Resources"
+fi
 echo "==> Built $APP"

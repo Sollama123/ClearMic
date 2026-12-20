@@ -25,7 +25,7 @@ private struct HelpContent: View {
                 Button("Done") { dismiss() }
             }
             Divider()
-            Text("ClearMic includes its own virtual microphone driver (the Driver folder in the project). Nothing is downloaded from the internet — the driver just has to be copied into a system folder once.")
+            Text("ClearMic includes its own virtual microphone driver inside the app (Driver/ in the source tree). Nothing is downloaded from the internet — the driver just has to be copied into a system folder once, which ClearMic does for you after the standard macOS admin prompt.")
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 8) {
@@ -52,6 +52,6 @@ private struct HelpContent: View {
             Spacer(minLength: 0)
         }
         .padding(20)
-        .frame(width: 520, height: 400, alignment: .topLeading)
+        .frame(width: 520, height: 420, alignment: .topLeading)
     }
 }

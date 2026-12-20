@@ -39,8 +39,20 @@ First public beta. Native macOS 13+ microphone enhancer: SwiftUI app, Swift core
 - The 4-step onboarding wizard ("first launch should be zero steps"): launching ClearMic now
   opens the dashboard directly, triggers the macOS microphone permission prompt automatically if
   undecided, and starts the engine as soon as access is granted. Missing virtual microphone or
-  denied permission are shown as dashboard banners with **How…** / **Check Again** / **Open System
-  Settings** buttons. The `clearmic.onboardingCompleted` setting was removed.
+  denied permission are shown as dashboard banners with **Install Virtual Microphone…** /
+  **How…** / **Check Again** / **Open System Settings** buttons. The `clearmic.onboardingCompleted`
+  setting was removed.
+
+### Changed
+- The virtual microphone driver is now embedded in `ClearMic.app/Contents/Resources` and installed
+  automatically on first launch: the app shows the standard macOS admin-password dialog
+  (`osascript … with administrator privileges`), copies the driver to `/Library/Audio/Plug-Ins/HAL`,
+  restarts `coreaudiod`, waits for **ClearMic Virtual Mic** and starts. Nothing is downloaded; the
+  password goes only to macOS's own dialog. Cancelling leaves the system untouched and the banner
+  offers **Install Virtual Microphone…**. `Scripts/live-loopback-check.swift` was added to verify
+  the installed driver through the real HAL.
+- First live verification of the driver under `coreaudiod` (macOS 27.0.1 arm64): device listed by
+  `system_profiler`, loopback `LOOPBACK OK`, dashboard **Enhancing**.
 
 ### Fixed (during the 0.3.0 cycle, see docs/CODE_AUDIT.md)
 - Reconnect loop re-entering itself on `.microphoneUnavailable` (now guarded by `reconnecting` flag).

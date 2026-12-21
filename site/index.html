@@ -85,9 +85,128 @@
             <p class="meta">0.3.0-beta.1 · macOS 13 or later · Apple silicon &amp; Intel</p>
           </div>
           <div class="hero__shot">
-            <figure class="shot-frame">
+            <div class="demo" id="app-demo" data-mode="simple" data-running="false" data-profile="balanced" data-original="false" data-muted="false" hidden>
+              <div class="demo__bar">
+                <span class="demo__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="demo__title">ClearMic</span>
+                <span class="demo__badge">Live demo</span>
+                <div class="demo__modes" id="demo-modes" role="group" aria-label="Dashboard detail">
+                  <button type="button" data-demo-mode="simple" aria-pressed="true">Simple</button>
+                  <button type="button" data-demo-mode="more" aria-pressed="false">More</button>
+                </div>
+              </div>
+
+              <div class="demo__body">
+                <div class="demo__head">
+                  <div class="demo__id">
+                    <p class="demo__name">ClearMic <span class="demo__ver">v0.3.0-beta.1</span></p>
+                    <p class="demo__sub">Real-time voice enhancer for your microphone</p>
+                  </div>
+                  <div class="demo__state">
+                    <span class="demo__pill" id="demo-pill" data-tone="idle">Stopped</span>
+                    <span class="demo__mic">MacBook Air Microphone</span>
+                  </div>
+                </div>
+
+                <div class="demo__route">
+                  <span class="demo__pick">MacBook Air Microphone…</span>
+                  <span class="demo__arrow" aria-hidden="true">→</span>
+                  <span class="demo__out">ClearMic Virtual Mic <span aria-hidden="true">→</span> virtual mic</span>
+                </div>
+
+                <div class="demo__controls">
+                  <button class="demo__btn demo__btn--primary" id="demo-run" type="button"><span class="demo__glyph" id="demo-run-glyph" aria-hidden="true">▶</span><span id="demo-run-label">Start</span></button>
+                  <button class="demo__btn" id="demo-mute" type="button" aria-pressed="false">Mute</button>
+                  <span class="demo__telemetry" aria-hidden="true">
+                    <span>Hotkey ⌃⌥⌘M</span>
+                    <span class="demo__mono">48000 Hz → 48000 Hz</span>
+                  </span>
+                </div>
+
+                <div class="demo__sec">
+                  <div class="demo__row">
+                    <span class="demo__h" id="demo-profile-label">Profile</span>
+                    <span class="demo__custom" id="demo-customised" hidden>customised</span>
+                  </div>
+                  <div class="demo__tabs" id="demo-profiles" role="group" aria-labelledby="demo-profile-label">
+                    <button type="button" data-profile="natural" aria-pressed="false">Natural</button>
+                    <button type="button" data-profile="balanced" aria-pressed="true">Balanced</button>
+                    <button type="button" data-profile="maximum" aria-pressed="false">Maximum</button>
+                    <button type="button" data-profile="teaching" aria-pressed="false">Teaching</button>
+                    <button type="button" data-profile="low_power" aria-pressed="false">Low Power</button>
+                  </div>
+                  <p class="demo__hint" id="demo-profile-hint">Everyday calls. Solid noise and keyboard reduction.</p>
+                </div>
+
+                <div class="demo__sec">
+                  <div class="demo__row">
+                    <label class="demo__h" for="demo-iso">Isolation strength</label>
+                    <output class="demo__val" id="demo-iso-out" for="demo-iso">85 %</output>
+                    <button type="button" class="demo__btn demo__btn--small" id="demo-reset" disabled>Reset</button>
+                  </div>
+                  <input class="demo__range" id="demo-iso" type="range" min="0" max="100" step="1" value="85" aria-valuetext="85 %">
+                </div>
+
+                <div class="demo__levels" id="demo-levels" data-more hidden>
+                  <div class="demo__row">
+                    <span class="demo__h">Live levels</span>
+                    <span class="demo__mono demo__dbfs" id="demo-dbfs">In — dBFS · Out — dBFS</span>
+                  </div>
+                  <div class="demo__meter">
+                    <span class="demo__mlabel">Input</span>
+                    <span class="demo__track"><i class="demo__fill demo__fill--grey" id="demo-in-bar"></i></span>
+                  </div>
+                  <div class="demo__meter">
+                    <span class="demo__mlabel">Output</span>
+                    <span class="demo__track"><i class="demo__fill demo__fill--accent" id="demo-out-bar"></i></span>
+                  </div>
+                  <div class="demo__scope">
+                    <canvas id="demo-scope" width="440" height="56" role="img" aria-label="Peak-envelope trace of the rendered clips: grey is the original, colour is the ClearMic output"></canvas>
+                    <p class="demo__legend"><span>grey: microphone</span><span class="demo__accent">colour: enhanced output</span></p>
+                  </div>
+                </div>
+
+                <div class="demo__more" id="demo-tune" data-more hidden>
+                  <div class="demo__checks">
+                    <label class="demo__check"><input type="checkbox" id="demo-transient" checked><span>Keyboard &amp; click suppression</span></label>
+                    <label class="demo__check"><input type="checkbox" id="demo-leveler" checked><span>Leveler</span></label>
+                    <label class="demo__check"><input type="checkbox" id="demo-lowpower"><span>Low Power</span></label>
+                    <label class="demo__check"><input type="checkbox" id="demo-bypass"><span>Bypass processing</span></label>
+                  </div>
+                  <div class="demo__gain">
+                    <label class="demo__h" for="demo-gain">Output gain</label>
+                    <input class="demo__range" id="demo-gain" type="range" min="-12" max="12" step="0.5" value="0">
+                    <output class="demo__val demo__mono" id="demo-gain-out" for="demo-gain">+0.0 dB</output>
+                  </div>
+                </div>
+
+                <div class="demo__actions" id="demo-actions-simple" data-simple>
+                  <button type="button" class="demo__btn demo__btn--small" data-demo-action="test">Test…</button>
+                  <span class="demo__grow"></span>
+                  <button type="button" class="demo__btn demo__btn--small" id="demo-more-controls">More controls</button>
+                </div>
+
+                <div class="demo__actions" id="demo-actions" data-more hidden>
+                  <button type="button" class="demo__btn demo__btn--small" data-demo-action="test">Test…</button>
+                  <button type="button" class="demo__btn demo__btn--small" data-demo-action="calibrate">Calibrate…</button>
+                  <button type="button" class="demo__btn demo__btn--small" data-demo-action="diagnostics">Diagnostics…</button>
+                  <span class="demo__grow"></span>
+                  <button type="button" class="demo__btn demo__btn--small" data-demo-action="settings">Settings…</button>
+                  <button type="button" class="demo__btn demo__btn--small" data-demo-action="quit">Quit</button>
+                </div>
+
+                <p class="demo__toast" id="demo-toast" role="status" aria-live="polite" hidden></p>
+              </div>
+            </div>
+
+            <figure class="shot-frame" id="demo-fallback">
               <img src="assets/dashboard.png" width="1080" height="1496" alt="The ClearMic 0.3.0-beta.1 dashboard with status Enhancing: MacBook Air Microphone routed to ClearMic Virtual Mic, the Maximum profile selected, live levels (In −44.6 dBFS, Out −96.4 dBFS), isolation strength 100 % and output gain +0.0 dB.">
             </figure>
+
+            <div class="demo__fine" id="demo-fine" hidden>
+              <p>The window above is a working reproduction of the ClearMic dashboard, not the app itself. <strong>Start</strong> plays real clips: the profile tabs switch between the five ClearMic 0.3.0-beta.1 renders of the fixture chosen in <a href="#hear">“The same sentence, two ways”</a>, and Mute, Bypass and the studio’s Original / With ClearMic switch change what you hear. Isolation strength, output gain and the other switches only change this picture; in the app they change the processing. Simple and More are the app’s two dashboard modes — Simple is the new, quieter layout (status, routing, Start/Stop, Mute, profile, isolation); the 0.3.0-beta.1 build ships the More one.</p>
+              <p>Meters and the scope are drawn from those clips’ peak envelope; the dBFS figures are each clip’s overall RMS from the render data.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -179,8 +298,8 @@
               </button>
               <div class="seg seg--side" id="side-group" role="group" aria-label="What you are listening to">
                 <span class="label">Listening to</span>
-                <button class="seg__btn" type="button" data-side="a" aria-pressed="true">Original</button>
-                <button class="seg__btn" type="button" data-side="b" aria-pressed="false">With ClearMic</button>
+                <button class="seg__btn" type="button" data-side="a" aria-pressed="false">Original</button>
+                <button class="seg__btn" type="button" data-side="b" aria-pressed="true">With ClearMic</button>
               </div>
               <p class="transport__time"><span id="time-now">0:00</span> / <span id="time-total">0:15</span></p>
               <input class="transport__seek" id="seek" type="range" min="0" max="14.962" step="0.01" value="0" aria-label="Seek in the clip" disabled>

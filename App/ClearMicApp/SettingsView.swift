@@ -53,6 +53,10 @@ private struct SettingsContent: View {
             }
 
             Section("General") {
+                Toggle("Simple interface", isOn: $settings.simpleMode)
+                    .help("Shows only status, routing, Start/Mute, profile and isolation. Turn off for live meters, tuning switches and extra buttons.")
+                Text("Simple hides the live meters, the tuning switches, output gain and the extra buttons. The menu bar and these settings stay available in both modes.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Toggle("Enable mute hotkey (\(HotKeySpec.defaultSpec.displayString))", isOn: $settings.hotkeyEnabled)
                 if settings.hotkeyEnabled && !model.hotKeyRegistered {
                     Text("The hotkey could not be registered — another app may already use it.")

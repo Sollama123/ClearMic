@@ -20,6 +20,7 @@ public final class AppSettings: ObservableObject {
         public static let hotkeyEnabled = "clearmic.hotkeyEnabled"
         public static let testRecordingSeconds = "clearmic.testRecordingSeconds"
         public static let meterRefreshReduced = "clearmic.meterRefreshReduced"
+        public static let simpleMode = "clearmic.simpleMode"
     }
 
     private let defaults: UserDefaults
@@ -38,6 +39,8 @@ public final class AppSettings: ObservableObject {
     @Published public var hotkeyEnabled: Bool { didSet { persist() } }
     @Published public var testRecordingSeconds: Int { didSet { persist() } }
     @Published public var meterRefreshReduced: Bool { didSet { persist() } }
+    /// Simple dashboard (fewer controls). New installs start simple; the full dashboard is one click away.
+    @Published public var simpleMode: Bool { didSet { persist() } }
 
     public var onChange: (() -> Void)?
 
@@ -63,6 +66,7 @@ public final class AppSettings: ObservableObject {
         let savedSeconds = (d.object(forKey: Key.testRecordingSeconds) as? Int) ?? 8
         testRecordingSeconds = min(max(savedSeconds, 3), 20)
         meterRefreshReduced = (d.object(forKey: Key.meterRefreshReduced) as? Bool) ?? false
+        simpleMode = (d.object(forKey: Key.simpleMode) as? Bool) ?? true
         microphoneUID = d.string(forKey: Key.microphoneUID)
     }
 
@@ -81,6 +85,7 @@ public final class AppSettings: ObservableObject {
         d.set(hotkeyEnabled, forKey: Key.hotkeyEnabled)
         d.set(testRecordingSeconds, forKey: Key.testRecordingSeconds)
         d.set(meterRefreshReduced, forKey: Key.meterRefreshReduced)
+        d.set(simpleMode, forKey: Key.simpleMode)
         onChange?()
     }
 

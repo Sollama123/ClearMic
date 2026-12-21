@@ -37,6 +37,30 @@ python3 -m http.server 8000
 No real room, microphone or voice recording is used anywhere on the site. The page copy states
 this next to the studio and in the Measured section. Do not reword it into "recorded in one take".
 
+## The hero dashboard demo (`#app-demo`)
+
+The hero carries a working reproduction of the app's dashboard, not a screenshot. It is plain
+markup in `index.html` and plain JS in `app.js`; it reads the same `window.CLEARMIC_AUDIO` data
+as the studio and drives the same two `<audio>` elements (`#audio-a`, `#audio-b`), so there is
+one shared playback session and the studio's Original / With ClearMic switch stays in step with
+the demo's Bypass box.
+
+- **Real in the demo:** Simple / More (the app's two dashboard modes), the five profile tabs
+  (they switch the enhanced clip to that profile's render), Start / Stop, Mute, Bypass, and the
+  shared transport with the studio.
+- **Picture only:** isolation strength, output gain, Keyboard & click suppression, Leveler and
+  Low Power change the demo's own state and the "customised" tag, nothing in the audio. The
+  preset values (`PRESETS` in `app.js`) are copied from the app's `kPresets` table in
+  `Sources/CDSP/src/engine.c`; keep them in step if the presets change.
+- **Meters and scope:** the Input / Output bars and the scope trace are drawn from each clip's
+  `peaks` at the playhead's position; the dBFS pair is each clip's whole-clip `rms` from
+  `tracks.js`. Nothing is invented.
+- **Buttons that only exist in the app** (`Test…`, `Calibrate…`, `Diagnostics…`, `Settings…`,
+  `Quit`) show a short note saying so in `#demo-toast` instead of pretending to act.
+- **Fallback:** `#app-demo` and `#demo-fine` start with `hidden`; they are revealed only after
+  the demo initialises. Without JavaScript, or if `tracks.js` / the audio elements are missing,
+  the static `dashboard.png` in `#demo-fallback` stays on screen.
+
 ## Replacing or adding media
 
 - Keep file names and the `width`/`height` attributes in `index.html` in step with any new image.

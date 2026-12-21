@@ -33,6 +33,15 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertNil(s.microphoneUID)
         XCTAssertEqual(s.testRecordingSeconds, 8)
         XCTAssertFalse(s.meterRefreshReduced)
+        XCTAssertTrue(s.simpleMode, "new installs start on the simple dashboard")
+    }
+
+    func testSimpleModeTogglePersistsAcrossInstances() {
+        let s = AppSettings(defaults: defaults)
+        s.simpleMode = false
+        XCTAssertFalse(AppSettings(defaults: defaults).simpleMode)
+        s.simpleMode = true
+        XCTAssertTrue(AppSettings(defaults: defaults).simpleMode)
     }
 
     func testEverySettingPersistsAcrossInstances() {
@@ -48,6 +57,7 @@ final class AppSettingsTests: XCTestCase {
         s.hotkeyEnabled = false
         s.testRecordingSeconds = 12
         s.meterRefreshReduced = true
+        s.simpleMode = false
         s.setIsolationStrength(0.5)
 
         let r = AppSettings(defaults: defaults)
@@ -63,6 +73,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertFalse(r.hotkeyEnabled)
         XCTAssertEqual(r.testRecordingSeconds, 12)
         XCTAssertTrue(r.meterRefreshReduced)
+        XCTAssertFalse(r.simpleMode)
         // Mute is a live control, not a preference: it must never come back after a relaunch.
         XCTAssertFalse(r.muted, "mute must not survive a relaunch")
     }

@@ -32,13 +32,13 @@ private struct DashboardContent: View {
                 routingRow
                 controls
                 profileSection
-                metersAndScope
+                if !settings.simpleMode { metersAndScope }
                 tuningSection
                 footer
             }
             .padding(20)
         }
-        .frame(width: 540, height: 716)
+        .frame(width: 540, height: settings.simpleMode ? 408 : 716)
         .sheet(isPresented: $showVirtualMicHelp) {
             VirtualMicHelpView(model: model) { showVirtualMicHelp = false }
         }
@@ -58,8 +58,19 @@ private struct DashboardContent: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
-                StatusPill(text: settings.muted && model.controller.state.isRunning ? "Muted" : model.controller.state.shortLabel,
-                           color: settings.muted && model.controller.state.isRunning ? .orange : model.controller.state.pillColor)
+                HStack(spacing: 6) {
+                    StatusPill(text: settings.muted && model.controller.state.isRunning ? "Muted" : model.controller.state.shortLabel,
+                               color: settings.muted && model.controller.state.isRunning ? .orange : model.controller.state.pillColor)
+                    if !settings.simpleMode {
+                        Button { settings.simpleMode = true } label: {
+                            Image(systemName: "rectangle.compress.vertical")
+                        }
+                        .buttonStyle(.borderless)
+                        .controlSize(.small)
+                        .help("Simple interface: hide the meters, tuning switches and extra buttons")
+                        .accessibilityLabel("Simple interface")
+                    }
+                }
                 Text(model.selectedMicrophone?.name ?? "No microphone")
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
@@ -290,6 +301,12 @@ private struct DashboardContent: View {
                                   set: { settings.setIsolationStrength($0) }), in: 0...1)
                 .accessibilityLabel("Isolation strength")
 
+            if !settings.simpleMode { moreTuning }
+        }
+    }
+
+    @ViewBuilder private var moreTuning: some View {
+        Group {
             HStack(spacing: 18) {
                 Toggle("Keyboard & click suppression", isOn: $settings.transientSuppressionEnabled)
                 Toggle("Leveler", isOn: $settings.levelerEnabled)
@@ -317,17 +334,28 @@ private struct DashboardContent: View {
 
     // MARK: Footer
 
-    private var footer: some View {
-        HStack(spacing: 8) {
-            Button { showAudioTest = true } label: { Label("Test…", systemImage: "waveform.and.mic") }
-                .help("Record a few seconds and compare before/after in memory")
-            Button { showCalibration = true } label: { Label("Calibrate…", systemImage: "dial.medium") }
-            Button { showDiagnostics = true } label: { Label("Diagnostics…", systemImage: "stethoscope") }
-            Spacer()
-            Button { openWindow(id: "settings") } label: { Label("Settings…", systemImage: "gearshape") }
-            Button { NSApplication.shared.terminate(nil) } label: { Text("Quit") }
-                .help("Quit ClearMic (stops the audio engine)")
+    @ViewBuilder private var footer: some View {
+        if settings.simpleMode {
+            HStack(spacing: 8) {
+                Button { showAudioTest = true } label: { Label("Test…", systemImage: "waveform.and.mic") }
+                    .help("Record a few seconds and compare before/after in memory")
+                Spacer()
+                Button { settings.simpleMode = false } label: { Label("More controls", systemImage: "slider.horizontal.3") }
+                    .help("Show live levels, tuning switches, output gain and the diagnostics buttons")
+            }
+            .controlSize(.regular)
+        } else {
+            HStack(spacing: 8) {
+                Button { showAudioTest = true } label: { Label("Test…", systemImage: "waveform.and.mic") }
+                    .help("Record a few seconds and compare before/after in memory")
+                Button { showCalibration = true } label: { Label("Calibrate…", systemImage: "dial.medium") }
+                Button { showDiagnostics = true } label: { Label("Diagnostics…", systemImage: "stethoscope") }
+                Spacer()
+                Button { openWindow(id: "settings") } label: { Label("Settings…", systemImage: "gearshape") }
+                Button { NSApplication.shared.terminate(nil) } label: { Text("Quit") }
+                    .help("Quit ClearMic (stops the audio engine)")
+            }
+            .controlSize(.regular)
         }
-        .controlSize(.regular)
     }
 }

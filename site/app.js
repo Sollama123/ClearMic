@@ -110,10 +110,13 @@
     return;
   }
 
-  const state = { source: data.sources[0].id, profile: 'balanced', side: 'a', duration: 14.962, noPlayback: false };
+  const state = { source: data.sources[0].id, profile: 'balanced', side: 'b', duration: 14.962, noPlayback: false };
   let raf = 0;
   let loadToken = 0;
   let profileToken = 0;
+  let demoMuted = false;
+  let demoSync = null;
+  let demoTick = null;
 
   const source = () => data.sources.find((s) => s.id === state.source) || data.sources[0];
   const trackOf = (src, key) => {
@@ -127,12 +130,13 @@
   const announce = (text) => { if (status) status.textContent = text; };
 
   /* ---------- canvases ---------- */
-  const palette = { muted: '', accent: '', line: '' };
+  const palette = { muted: '', accent: '', line: '', ink: '' };
   const readPalette = () => {
     const cs = getComputedStyle(doc.documentElement);
     palette.muted = cs.getPropertyValue('--muted').trim();
     palette.accent = cs.getPropertyValue('--accent').trim();
     palette.line = cs.getPropertyValue('--line').trim();
+    palette.ink = cs.getPropertyValue('--ink').trim();
   };
 
   const prepare = (canvas) => {
@@ -221,6 +225,7 @@
     if (canvases.bandA) canvases.bandA.setAttribute('aria-label', '2.5–9 kHz band energy over time, −110 to −25 dBFS — original, “' + src.label + '” fixture');
     if (canvases.waveB) canvases.waveB.setAttribute('aria-label', 'Peak waveform — ClearMic with the ' + name + ' profile, “' + src.label + '” fixture');
     if (canvases.bandB) canvases.bandB.setAttribute('aria-label', '2.5–9 kHz band energy over time, −110 to −25 dBFS — ClearMic with the ' + name + ' profile, “' + src.label + '” fixture');
+    if (demo.ready) drawDemoScope();
   };
 
   /* ---------- buttons and labels ---------- */
@@ -244,6 +249,7 @@
     studio.dataset.source = src.id;
     studio.dataset.profile = state.profile;
     studio.dataset.side = state.side;
+    if (demoSync) demoSync();
   };
 
   /* ---------- playback ---------- */
@@ -252,10 +258,11 @@
     const playing = isPlaying();
     if (playLabel) playLabel.textContent = playing ? 'Pause' : 'Play';
     studio.dataset.playing = playing ? 'true' : 'false';
+    if (demoSync) demoSync();
   };
   const applyMutes = () => {
-    audioA.muted = state.side !== 'a';
-    audioB.muted = state.side !== 'b';
+    audioA.muted = demoMuted || state.side !== 'a';
+    audioB.muted = demoMuted || state.side !== 'b';
   };
 
   const stopClock = () => {
@@ -273,6 +280,7 @@
     if (seek && !seek.disabled) seek.value = String(t);
     if (seek) seek.setAttribute('aria-valuetext', fmt(t) + ' of ' + fmt(dur));
     if (timeNow) timeNow.textContent = fmt(t);
+    if (demoTick) demoTick(t);
     if (!audioB.paused && Math.abs((audioB.currentTime || 0) - t) > 0.15) {
       try { audioB.currentTime = t; } catch (err) { /* not seekable yet */ }
     }
@@ -364,22 +372,27 @@
     });
   }
 
+  const applySide = (next) => {
+    if ((next !== 'a' && next !== 'b') || next === state.side) return false;
+    state.side = next;
+    applyMutes();
+    const active = next === 'a' ? audioA : audioB;
+    const other = next === 'a' ? audioB : audioA;
+    if (isPlaying() && active.paused && !state.noPlayback) {
+      try { active.currentTime = other.currentTime || 0; } catch (err) { /* ignore */ }
+      const p = active.play();
+      if (p && p.catch) p.catch(handlePlayFailure);
+    }
+    syncUI();
+    return true;
+  };
+
   if (sideGroup) {
     sideGroup.addEventListener('click', (e) => {
       const btn = e.target.closest ? e.target.closest('button[data-side]') : null;
       if (!btn) return;
       const next = btn.getAttribute('data-side');
-      if ((next !== 'a' && next !== 'b') || next === state.side) return;
-      state.side = next;
-      applyMutes();
-      const active = next === 'a' ? audioA : audioB;
-      const other = next === 'a' ? audioB : audioA;
-      if (isPlaying() && active.paused && !state.noPlayback) {
-        try { active.currentTime = other.currentTime || 0; } catch (err) { /* ignore */ }
-        const p = active.play();
-        if (p && p.catch) p.catch(handlePlayFailure);
-      }
-      syncUI();
+      if (!applySide(next)) return;
       announce(next === 'a' ? 'Listening to the original.' : 'Listening to ClearMic with the ' + (PROFILE_NAMES[state.profile] || state.profile) + ' profile.');
     });
   }
@@ -472,6 +485,337 @@
     });
   }
 
+  /* ---------- interactive dashboard demo (hero) ----------
+     A picture of the app's dashboard wired to the same two audio elements as the studio
+     above. Profile tabs, Start/Stop, Mute and Bypass really change what plays; isolation,
+     output gain and the tuning checkboxes only change this picture. */
+  const demoEl = $('app-demo');
+  const demoFine = $('demo-fine');
+  const demoFallback = $('demo-fallback');
+  const demoModes = $('demo-modes');
+  const demoRun = $('demo-run');
+  const demoRunLabel = $('demo-run-label');
+  const demoRunGlyph = $('demo-run-glyph');
+  const demoMute = $('demo-mute');
+  const demoPill = $('demo-pill');
+  const demoProfiles = $('demo-profiles');
+  const demoHint = $('demo-profile-hint');
+  const demoCustom = $('demo-customised');
+  const demoIso = $('demo-iso');
+  const demoIsoOut = $('demo-iso-out');
+  const demoReset = $('demo-reset');
+  const demoBypass = $('demo-bypass');
+  const demoTransient = $('demo-transient');
+  const demoLeveler = $('demo-leveler');
+  const demoLowPower = $('demo-lowpower');
+  const demoGain = $('demo-gain');
+  const demoGainOut = $('demo-gain-out');
+  const demoDbfs = $('demo-dbfs');
+  const demoInBar = $('demo-in-bar');
+  const demoOutBar = $('demo-out-bar');
+  const demoScope = $('demo-scope');
+
+  // Same preset table as the app (Sources/CDSP/src/engine.c, kPresets).
+  const PRESETS = {
+    natural: { isolation: 60, leveler: false, lowPower: false, transient: true },
+    balanced: { isolation: 85, leveler: true, lowPower: false, transient: true },
+    maximum: { isolation: 100, leveler: true, lowPower: false, transient: true },
+    teaching: { isolation: 95, leveler: true, lowPower: false, transient: true },
+    low_power: { isolation: 75, leveler: false, lowPower: true, transient: true },
+  };
+  const PRESET_NAMES = {
+    natural: 'Natural', balanced: 'Balanced', maximum: 'Maximum', teaching: 'Teaching', low_power: 'Low Power',
+  };
+  const DETAILS = {
+    natural: 'Light touch. Preserves room tone and quiet detail.',
+    balanced: 'Everyday calls. Solid noise and keyboard reduction.',
+    maximum: 'Strongest noise removal. May soften quiet speech.',
+    teaching: 'Priority on typing while speaking. Strongest click suppression.',
+    low_power: 'Skips neural inference on silence. Saves battery.',
+  };
+  const ACTION_NOTES = {
+    test: 'Test… is in the app: it records a few seconds and compares before and after in memory. This browser demo has no microphone, so nothing is recorded.',
+    calibrate: 'Calibrate… is in the app: it plays a short sweep through your speakers and microphone. It is not available in this browser demo.',
+    diagnostics: 'Diagnostics… is in the app: it checks the driver, devices and permissions. It is not available in this browser demo.',
+    settings: 'Settings… is in the app: microphone, launch at login, mute hotkey and the Simple interface switch. It is not available in this browser demo.',
+    quit: 'Quit stops the app’s audio engine. Here, use Stop to silence the demo.',
+  };
+
+  const demo = { ready: false, profile: 'balanced', mode: 'simple', isolation: 85, transient: true, leveler: true, lowPower: false, gainDb: 0 };
+  let demoTimer = 0;
+
+  const applyDemoPreset = (profile) => {
+    const p = PRESETS[profile] || PRESETS.balanced;
+    demo.isolation = p.isolation;
+    demo.transient = p.transient;
+    demo.leveler = p.leveler;
+    demo.lowPower = p.lowPower;
+    demo.gainDb = 0;
+  };
+
+  const showDemoToast = (text) => {
+    const toast = $('demo-toast');
+    if (!toast) return;
+    toast.textContent = text;
+    toast.hidden = false;
+    if (demoTimer) clearTimeout(demoTimer);
+    demoTimer = setTimeout(() => { toast.hidden = true; }, 9000);
+  };
+
+  const drawDemoScope = () => {
+    if (!demoScope || !demo.ready) return;
+    const { ctx, w, h } = prepare(demoScope);
+    if (!ctx) return;
+    const src = source();
+    const orig = trackOf(src, 'original');
+    const enh = trackOf(src, state.profile);
+    readPalette();
+    const trace = (peaks, color, alpha) => {
+      if (!peaks.length) return;
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1, window.devicePixelRatio || 1);
+      ctx.beginPath();
+      for (let i = 0; i < peaks.length; i++) {
+        const x = (i / (peaks.length - 1)) * w;
+        const v = Math.max(0, Math.min(99, Number(peaks[i]) || 0)) / 99;
+        const y = h - 1 - v * (h - 4);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    };
+    trace((orig && orig.peaks) || [], palette.muted, 0.55);
+    trace((enh && enh.peaks) || [], palette.accent, 0.95);
+    if (isPlaying() && palette.ink) {
+      const x = Math.min(1, (audioA.currentTime || 0) / (state.duration || 1)) * w;
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = palette.ink;
+      ctx.fillRect(x, 0, 1, h);
+      ctx.globalAlpha = 1;
+    }
+  };
+
+  const fmtDb = (v) => (typeof v === 'number' && isFinite(v) ? (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1) : '—');
+
+  const tickDemo = (t) => {
+    if (!demo.ready) return;
+    const src = source();
+    const orig = trackOf(src, 'original');
+    const enh = trackOf(src, state.profile);
+    const playing = isPlaying();
+    const count = (data && data.buckets) || 480;
+    const dur = state.duration || 1;
+    const idx = playing ? Math.max(0, Math.min(count - 1, Math.floor((t / dur) * count))) : -1;
+    const level = (track) => {
+      const peaks = (track && track.peaks) || [];
+      if (idx < 0 || !peaks.length) return 0;
+      let v = 0;
+      for (let i = Math.max(0, idx - 2); i <= Math.min(peaks.length - 1, idx); i++) v = Math.max(v, Number(peaks[i]) || 0);
+      return v;
+    };
+    const setBar = (el, track) => {
+      if (!el) return;
+      el.style.width = playing ? Math.max(2, (level(track) / 99) * 100).toFixed(1) + '%' : '2px';
+    };
+    setBar(demoInBar, orig);
+    setBar(demoOutBar, enh);
+    if (demoDbfs) {
+      if (playing) {
+        const outRms = state.side === 'a' ? (orig && orig.rms) : (enh && enh.rms);
+        demoDbfs.textContent = 'In ' + fmtDb(orig && orig.rms) + ' dBFS · Out ' + fmtDb(outRms) + ' dBFS';
+      } else {
+        demoDbfs.textContent = 'In — dBFS · Out — dBFS';
+      }
+    }
+    if (playing && demo.mode === 'more') drawDemoScope();
+  };
+
+  const syncDemo = () => {
+    if (!demo.ready) return;
+    if (demo.profile !== state.profile) {
+      demo.profile = state.profile;
+      applyDemoPreset(state.profile);
+    }
+    const playing = isPlaying();
+    const preset = PRESETS[state.profile] || PRESETS.balanced;
+    const showMore = demo.mode === 'more';
+
+    if (demoModes) {
+      const btns = demoModes.querySelectorAll('button[data-demo-mode]');
+      for (let i = 0; i < btns.length; i++) {
+        btns[i].setAttribute('aria-pressed', String(btns[i].getAttribute('data-demo-mode') === demo.mode));
+      }
+    }
+    const more = demoEl.querySelectorAll('[data-more]');
+    for (let i = 0; i < more.length; i++) more[i].hidden = !showMore;
+    const simple = demoEl.querySelectorAll('[data-simple]');
+    for (let i = 0; i < simple.length; i++) simple[i].hidden = showMore;
+
+    if (demoProfiles) {
+      const tabs = demoProfiles.querySelectorAll('button[data-profile]');
+      for (let i = 0; i < tabs.length; i++) {
+        tabs[i].setAttribute('aria-pressed', String(tabs[i].getAttribute('data-profile') === state.profile));
+      }
+    }
+    if (demoHint) demoHint.textContent = DETAILS[state.profile] || '';
+
+    const customised = Math.abs(demo.isolation - preset.isolation) > 0.5;
+    if (demoCustom) demoCustom.hidden = !customised;
+    if (demoReset) demoReset.disabled = !(customised || demo.gainDb !== 0);
+
+    if (demoIso) {
+      if (Number(demoIso.value) !== demo.isolation) demoIso.value = String(demo.isolation);
+      demoIso.setAttribute('aria-valuetext', demo.isolation + ' %');
+    }
+    if (demoIsoOut) demoIsoOut.textContent = demo.isolation + ' %';
+    if (demoGain && Number(demoGain.value) !== demo.gainDb) demoGain.value = String(demo.gainDb);
+    if (demoGainOut) demoGainOut.textContent = (demo.gainDb < 0 ? '−' : '+') + Math.abs(demo.gainDb).toFixed(1) + ' dB';
+    if (demoTransient) demoTransient.checked = demo.transient;
+    if (demoLeveler) demoLeveler.checked = demo.leveler;
+    if (demoLowPower) demoLowPower.checked = demo.lowPower;
+    if (demoBypass) demoBypass.checked = state.side === 'a';
+
+    if (demoRunLabel) demoRunLabel.textContent = playing ? 'Stop' : 'Start';
+    if (demoRunGlyph) demoRunGlyph.textContent = playing ? '■' : '▶';
+    if (demoRun) demoRun.disabled = state.noPlayback;
+    if (demoMute) demoMute.setAttribute('aria-pressed', String(demoMuted));
+
+    let label = 'Stopped';
+    let tone = 'idle';
+    if (playing && demoMuted) { label = 'Muted'; tone = 'warn'; }
+    else if (playing) { label = 'Enhancing'; tone = 'on'; }
+    if (demoPill) { demoPill.textContent = label; demoPill.dataset.tone = tone; }
+
+    demoEl.dataset.mode = demo.mode;
+    demoEl.dataset.running = playing ? 'true' : 'false';
+    demoEl.dataset.profile = state.profile;
+    demoEl.dataset.source = state.source;
+    demoEl.dataset.original = String(state.side === 'a');
+    demoEl.dataset.muted = String(demoMuted);
+
+    tickDemo(audioA.currentTime || 0);
+    if (showMore) drawDemoScope();
+  };
+
+  const wireDemo = () => {
+    if (demoModes) {
+      demoModes.addEventListener('click', (e) => {
+        const btn = e.target.closest ? e.target.closest('button[data-demo-mode]') : null;
+        if (!btn) return;
+        const next = btn.getAttribute('data-demo-mode');
+        if (next !== 'simple' && next !== 'more') return;
+        demo.mode = next;
+        syncDemo();
+        if (next === 'more') drawDemoScope();
+      });
+    }
+
+    if (demoRun) {
+      demoRun.addEventListener('click', () => {
+        if (state.noPlayback) return;
+        if (audioA.paused || audioA.ended) {
+          if (audioA.ended) {
+            try { audioA.currentTime = 0; audioB.currentTime = 0; } catch (err) { /* ignore */ }
+          }
+          playBoth();
+        } else {
+          pauseBoth();
+        }
+      });
+    }
+
+    if (demoMute) {
+      demoMute.addEventListener('click', () => {
+        demoMuted = !demoMuted;
+        applyMutes();
+        syncDemo();
+      });
+    }
+
+    if (demoProfiles) {
+      demoProfiles.addEventListener('click', (e) => {
+        const btn = e.target.closest ? e.target.closest('button[data-profile]') : null;
+        if (!btn) return;
+        const next = btn.getAttribute('data-profile');
+        if (PROFILES.indexOf(next) === -1 || next === state.profile) return;
+        setProfile(next);
+      });
+    }
+
+    if (demoIso) {
+      demoIso.addEventListener('input', () => {
+        demo.isolation = Math.max(0, Math.min(100, Math.round(Number(demoIso.value) || 0)));
+        syncDemo();
+      });
+    }
+
+    if (demoReset) {
+      demoReset.addEventListener('click', () => {
+        applyDemoPreset(state.profile);
+        syncDemo();
+      });
+    }
+
+    if (demoBypass) {
+      demoBypass.addEventListener('change', () => {
+        applySide(demoBypass.checked ? 'a' : 'b');
+        syncDemo();
+      });
+    }
+
+    [[demoTransient, 'transient'], [demoLeveler, 'leveler'], [demoLowPower, 'lowPower']].forEach(([el, key]) => {
+      if (!el) return;
+      el.addEventListener('change', () => {
+        demo[key] = !!el.checked;
+        syncDemo();
+      });
+    });
+
+    if (demoGain) {
+      demoGain.addEventListener('input', () => {
+        demo.gainDb = Math.max(-12, Math.min(12, Number(demoGain.value) || 0));
+        syncDemo();
+      });
+    }
+
+    demoEl.addEventListener('click', (e) => {
+      const btn = e.target.closest ? e.target.closest('button[data-demo-action]') : null;
+      if (!btn) return;
+      const note = ACTION_NOTES[btn.getAttribute('data-demo-action')];
+      if (note) showDemoToast(note);
+    });
+
+    const moreControls = $('demo-more-controls');
+    if (moreControls) {
+      moreControls.addEventListener('click', () => {
+        demo.mode = 'more';
+        syncDemo();
+        drawDemoScope();
+      });
+    }
+  };
+
+  const initDemo = () => {
+    if (!demoEl || demo.ready) return;
+    demo.ready = true;
+    demo.profile = state.profile;
+    demo.mode = demoEl.dataset.mode === 'more' ? 'more' : 'simple';
+    applyDemoPreset(state.profile);
+    demoEl.hidden = false;
+    if (demoFallback) demoFallback.hidden = true;
+    if (demoFine) demoFine.hidden = false;
+    demoSync = syncDemo;
+    demoTick = tickDemo;
+    wireDemo();
+    syncDemo();
+    const demoBody = demoEl.querySelector('.demo__body');
+    if (demoBody) {
+      if ('ResizeObserver' in window) new ResizeObserver(() => drawDemoScope()).observe(demoBody);
+      else window.addEventListener('resize', drawDemoScope);
+    }
+  };
+
   /* ---------- init ---------- */
   const init = () => {
     const src = source();
@@ -524,6 +868,7 @@
       if (dark.addEventListener) dark.addEventListener('change', redraw);
       else if (dark.addListener) dark.addListener(redraw);
     }
+    initDemo();
   };
   init();
 })();

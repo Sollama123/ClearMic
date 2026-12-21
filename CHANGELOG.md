@@ -11,8 +11,8 @@ All notable changes to ClearMic. Format loosely follows Keep a Changelog; versio
 - **CI and build script robustness** (A16): removed retired `macos-14` runner from `.github/workflows/ci.yml` (kept `macos-15`, which passed in run `50696215358`); added embedded-driver check, `codesign --verify --deep --strict`, and `Scripts/check-version.sh` to CI; fixed `Scripts/build.sh` so `xcodebuild` failures are no longer masked by `grep || true`; removed stale "(or its onboarding)" wording in `Scripts/package.sh` and stale comment in `Scripts/install-driver.sh`; fixed stale ring-target comment in `Sources/CDSP/src/engine.c`.
 
 ### Added
-- Extracted pure app-side helpers (`DriverInstall` and `KeyEventFilter`) into `ClearMicCore` with unit tests in `Tests/ClearMicCoreTests/AppHelpersTests.swift` (T5; compilation/execution awaits macOS CI).
-- `Scripts/check-version.sh` verifying version coherence across `App/Info.plist`, `project.yml`, `Package.swift`, and `Sources/CDSP/include/clearmic_dsp.h` (C20), wired into `Scripts/package.sh` and CI.
+- Extracted pure app-side helpers (`DriverInstall` and `KeyEventFilter`) into `ClearMicCore` with 12 unit tests in `Tests/ClearMicCoreTests/AppHelpersTests.swift` (80 `ClearMicCoreTests` total; `Scripts/test.sh` and CI pass).
+- `Scripts/check-version.sh` verifying version coherence across `App/Info.plist`, `project.yml`, `Package.swift`, and `Sources/CDSP/include/clearmic_dsp.h`, wired into `Scripts/package.sh` and CI.
 - `Scripts/package.sh` now writes `dist/SHA256SUMS.txt`.
 
 ## [0.3.0-beta.1] — 2026-12-19

@@ -19,7 +19,7 @@ Legend: ☐ pass / fail / blocked — fill in, attach Diagnostics text on failur
 ## 1. Build and automated checks
 
 - ☐ `Scripts/bootstrap.sh` completes; prints tool versions; generates icon + Xcode project.
-- ☐ `Scripts/test.sh` — expected: `CDSPTests` 36/36 pass, `ClearMicCoreTests` 68/68 pass, C
+- ☐ `Scripts/test.sh` — expected: `CDSPTests` 36/36 pass, `ClearMicCoreTests` 80/80 pass, C
   `SELFTEST PASSED`, driver `ALL DRIVER CHECKS PASSED` (94 checks).
 - ☐ `Scripts/build.sh --release` — expected: `ClearMic.app` under
   `build/DerivedData/Build/Products/Release/`.

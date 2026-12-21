@@ -116,17 +116,17 @@ Each finding lists what was wrong, the fix, and how it is now covered. Nothing h
 ### A13. Capture scratch buffer overflow on multi-channel capture (`coreaudio_io.c`)
 - **Symptom / risk**: `cm_capture_create()` allocated `io->scratch` for only `CM_IO_SCRATCH_FRAMES` (8192) floats (1 channel), while channel negotiation accepted up to 8 channels and `cm_capture_au_callback()` clamped `n` only to `CM_IO_SCRATCH_FRAMES`. On any capture device that rejected mono and delivered 2–8 channels with large callbacks, `AudioUnitRender` would write `n * ch * sizeof(float)` bytes past the end of `io->scratch` on the real-time thread.
 - **Fix** (`Sources/CDSP/src/coreaudio_io.c`): define `CM_IO_MAX_CAPTURE_CHANNELS` (8) and `CM_IO_MAX_PLAYBACK_CHANNELS` (2), store explicit `scratch_cap` (floats) on both `cm_capture_io` and `cm_playback_io`, allocate `CM_IO_SCRATCH_FRAMES * max_ch` floats for capture as well as playback, validate `actual.mChannelsPerFrame <= max_ch` after `AudioUnitGetProperty`, preserve the negotiated channel count as fallback, and clamp `n` to `scratch_cap / ch` in both callbacks.
-- **Verification**: non-Apple stub compiles cleanly with `gcc -Wall -Wextra`; macOS AUHAL branch requires macOS CI / hardware compilation (not yet re-run in this Linux sandbox).
+- **Verification**: macOS build, `swift test`, `clearmic-dsp selftest` and the Release app build pass on macOS 27.0.1 arm64 (CI run 50696989761). No test forces a multi-channel AUHAL format, so the overflow path itself is not directly exercised.
 
 ### A14. Driver `ReadInput` ring copy race, non-finite sample-time cast, and refcount underflow (`Driver/cmm_virtual_mic.c`)
 - **Symptom / risk**: in `CMM_DoIOOperation()`, the `ReadInput` path unlocked `gStateLock` *before* copying from `gRing`, allowing concurrent `WriteMix` or `CMMClearRing()` calls to race with the read. Both `ReadInput` and `WriteMix` also cast `Float64` sample times straight to `int64_t` (UB for NaN/Inf/out-of-range values). `CMM_Release()` decremented `gRefCount` without guarding against 0 underflow.
 - **Fix**: hold `gStateLock` across the `ReadInput` `memcpy` (matching `WriteMix`), guard `inputStart`/`outputStart` to `[-1e15, 1e15]` (returning silence / error otherwise), and guard `if (gRefCount > 0)` in `CMM_Release()`.
-- **Verification**: code review only in this Linux sandbox; requires `Scripts/test-driver.sh` on macOS.
+- **Verification**: `Scripts/test-driver.sh` 94/94 checks pass on macOS 27.0.1 arm64 (CI run 50696989761); the fake host is single-threaded, so the race is not stress-tested.
 
 ### A15. Driver source checkout fallback path was off by one directory
 - **Symptom**: `AppModel.driverSourceURL()` walked 4 `deletingLastPathComponent()` steps up from `.../build/DerivedData/Build/Products/<config>/ClearMic.app`, yielding `.../build/DerivedData/Driver/...` instead of `.../build/Driver/...` (masked whenever `Contents/Resources/ClearMicVirtualMic.driver` was embedded).
 - **Fix**: moved candidate resolution into `DriverInstall.candidateSourceURLs(bundleURL:resourceURL:)` walking 5 levels up to `.../build/Driver/ClearMicVirtualMic.driver`.
-- **Coverage**: `DriverInstallTests.testCandidateSourceURLsFollowPriorityOrderAndWalkUpToBuildRoot` and `testFindSourceURLWithTemporaryFilesystem` (Swift execution pending macOS CI).
+- **Coverage**: `DriverInstallTests.testCandidateSourceURLsFollowPriorityOrderAndWalkUpToBuildRoot` and `testFindSourceURLWithTemporaryFilesystem` pass in `Scripts/test.sh` and CI run 50696989761.
 
 ### A16. CI `macos-14` runner retired; `Scripts/build.sh` masked `xcodebuild` failures; stale comments
 - GitHub Actions run `50696215358` failed the `macos-14` job immediately (`The configuration 'macos-14-arm64-us-default' is not supported`) while `macos-15` tests and Release app build both passed. Updated `.github/workflows/ci.yml` to run on `macos-15`, added `bash Scripts/check-version.sh`, verified the embedded driver and `codesign --verify --deep --strict` in the `app` job.
@@ -155,9 +155,9 @@ Each finding lists what was wrong, the fix, and how it is now covered. Nothing h
 - The Audio Test refuses playback when the system output is virtual and auto-mutes ClearMic's
   output while playing so the comparison cannot loop back into the virtual microphone.
 
-### B3. Pure app-side driver-install and key-filter helpers moved into `ClearMicCore` (T5)
+### B3. Pure app-side driver-install and key-filter helpers moved into `ClearMicCore`
 - **Before**: `driverSourceURL()`, `shellQuoted()`, `appleScriptEscaped()`, cancel/error formatting, and the beep-silencer pass-through predicate lived directly inside `App/ClearMicApp/`, so SwiftPM tests could not exercise them.
-- **After**: extracted to `Sources/ClearMicCore/DriverInstall.swift` and `Sources/ClearMicCore/KeyEventFilter.swift`, delegated to from `AppModel.swift` and `ClearMicApp.swift`, and covered by `Tests/ClearMicCoreTests/AppHelpersTests.swift`. (Compilation and execution await macOS Swift toolchain / CI.)
+- **After**: extracted to `Sources/ClearMicCore/DriverInstall.swift` and `Sources/ClearMicCore/KeyEventFilter.swift`, delegated to from `AppModel.swift` and `ClearMicApp.swift`, and covered by `Tests/ClearMicCoreTests/AppHelpersTests.swift` (12 tests; `Scripts/test.sh` and CI pass).
 
 ## C. Remaining risks and known limitations
 

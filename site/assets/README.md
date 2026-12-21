@@ -61,6 +61,31 @@ the demo's Bypass box.
   the demo initialises. Without JavaScript, or if `tracks.js` / the audio elements are missing,
   the static `dashboard.png` in `#demo-fallback` stays on screen.
 
+## Design and motion notes
+
+The site follows the motion rules in the `emil-design-eng` skill; the parts a future edit is most
+likely to break:
+
+- **Easing and durations** live in `:root` (`--ease-out`, `--ease-in-out`, `--ease`). UI feedback is
+  120–200 ms; section entrances are 420 ms; the signal-band draw-in is 1.1 s. No `ease-in`, no
+  `transition: all`.
+- **Press feedback** is `transform: scale(0.97)` on `:active` for buttons, segmented controls and
+  the demo's controls. Hover effects are wrapped in `@media (hover: hover) and (pointer: fine)`.
+- **Entrances** are one per block: `.reveal` fades and lifts a container; `.reveal--stagger` (the
+  points, profile, stat, privacy and FAQ lists) cascades its direct children with
+  `transition-delay: calc(var(--i) * 45ms)`, and `app.js` sets `--i` (capped at 5).
+  Both also get `is-in` from the IntersectionObserver in `app.js`; without JavaScript the inline
+  `<script>` that adds `.js` is the only gate, and `.js` is what hides them.
+- **Reduced motion**: everything that moves is either inside
+  `@media (prefers-reduced-motion: no-preference)` (reveals, signal band, toast, mobile menu) or
+  neutralised at the bottom of `styles.css`. Colour fades stay.
+- **FAQ**: items animate with `::details-content` + `interpolate-size: allow-keywords`; browsers
+  that lack either simply open instantly. The `+` marker rotates 45° instead of swapping glyphs.
+- **Header**: translucent (`backdrop-filter`) and gains its hairline through `.is-scrolled`, set by
+  a passive scroll listener in `app.js`.
+- **Studio panels**: `#studio[data-side]` marks the audible panel (accent border and dot halo);
+  `app.js` sets that attribute in `syncUI` alongside the Original / With ClearMic switch.
+
 ## Replacing or adding media
 
 - Keep file names and the `width`/`height` attributes in `index.html` in step with any new image.

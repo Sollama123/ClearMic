@@ -37,8 +37,22 @@
     else if (wide.addListener) wide.addListener(onWide);
   }
 
+  /* ---------- header hairline once the page moves ---------- */
+  if (header) {
+    const onScroll = () => header.classList.toggle('is-scrolled', (window.scrollY || 0) > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+
   /* ---------- one entrance, on first intersection ---------- */
-  const reveals = Array.prototype.slice.call(doc.querySelectorAll('.reveal'));
+  const reveals = Array.prototype.slice.call(doc.querySelectorAll('.reveal, .reveal--stagger, .signal-band'));
+  // Lists cascade: the n-th child waits n * 45 ms (capped so long lists stay quick).
+  reveals.forEach((el) => {
+    if (!el.classList.contains('reveal--stagger')) return;
+    Array.prototype.forEach.call(el.children, (child, i) => {
+      child.style.setProperty('--i', String(Math.min(i, 5)));
+    });
+  });
   if (reveals.length) {
     const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (calm || !('IntersectionObserver' in window)) {
@@ -71,6 +85,7 @@
   };
   const playBtn = $('play-btn');
   const playLabel = $('play-label');
+  const playIcon = studio.querySelector('.transport__icon');
   const timeNow = $('time-now');
   const timeTotal = $('time-total');
   const seek = $('seek');
@@ -257,6 +272,7 @@
   const updatePlayUI = () => {
     const playing = isPlaying();
     if (playLabel) playLabel.textContent = playing ? 'Pause' : 'Play';
+    if (playIcon) playIcon.textContent = playing ? '❚❚' : '▶';
     studio.dataset.playing = playing ? 'true' : 'false';
     if (demoSync) demoSync();
   };

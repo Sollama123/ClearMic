@@ -19,6 +19,9 @@ All notable changes to ClearMic. Format loosely follows Keep a Changelog; versio
 - `Scripts/check-version.sh` verifying version coherence across `App/Info.plist`, `project.yml`, `Package.swift`, and `Sources/CDSP/include/clearmic_dsp.h`, wired into `Scripts/package.sh` and CI.
 - `Scripts/package.sh` now writes `dist/SHA256SUMS.txt`.
 
+### Changed
+- **Website design pass** (`site/`, following the design-engineering rules in `emil-design-eng`): one paper background instead of alternating tinted bands, elevated cards (studio, profiles, stats, app shots, FAQ, CTA with an accent tint), larger display type with muted lead paragraphs, and a quiet motion system — custom easing tokens (`--ease-out`, `--ease-in-out`), press feedback (`scale(0.97)`) on every button, hover effects gated behind `(hover: hover) and (pointer: fine)`, 140–420 ms durations, lists that cascade in (`.reveal--stagger`, 45 ms steps), a clip-path draw-in for the hero signal band, an animated plus/marker and height transition on FAQ items (asymmetric: 300 ms opening, 200 ms closing; browsers without `interpolate-size` just snap), a rotating menu icon, `@starting-style` for the mobile menu and demo toast, a translucent header that gains its hairline once the page scrolls, and the studio now marks the panel you are actually hearing. Reduced motion keeps colour fades and drops every transform and size animation. Nothing else moved: same copy, same assets, same fallback.
+
 ## [0.3.0-beta.1] — 2026-12-19
 
 First public beta. Native macOS 13+ microphone enhancer: SwiftUI app, Swift core, C real-time DSP.

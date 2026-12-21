@@ -13,7 +13,7 @@
 - **ClearMic Virtual Mic**: our own MIT virtual microphone driver (AudioServerPlugIn), host-less
   tested, plus optional BlackHole 2ch fallback.
 - Scripts (bootstrap/build/test/run/package/diagnose/driver/icon/fixtures), CI workflow, docs,
-  original icon, 116 Swift tests + 94 driver checks + 13 C self-test checks.
+  original icon, 118 Swift tests + 94 driver checks + 13 C self-test checks.
 
 ## 0.3.0 final — harden what exists (before calling it stable)
 

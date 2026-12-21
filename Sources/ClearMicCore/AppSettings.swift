@@ -55,7 +55,10 @@ public final class AppSettings: ObservableObject {
         lowPowerMode = (d.object(forKey: Key.lowPower) as? Bool) ?? preset.lowPower
         outputGainDb = (d.object(forKey: Key.outputGainDb) as? Double) ?? Double(preset.outputGainDb)
         bypass = (d.object(forKey: Key.bypass) as? Bool) ?? false
-        muted = (d.object(forKey: Key.muted) as? Bool) ?? false
+        // Mute is a live control, not a preference: a relaunch always starts unmuted.
+        // (Recordings and the hotkey used to leave it on, so the next launch started silent.)
+        muted = false
+        d.removeObject(forKey: Key.muted)
         hotkeyEnabled = (d.object(forKey: Key.hotkeyEnabled) as? Bool) ?? true
         let savedSeconds = (d.object(forKey: Key.testRecordingSeconds) as? Int) ?? 8
         testRecordingSeconds = min(max(savedSeconds, 3), 20)
@@ -75,7 +78,6 @@ public final class AppSettings: ObservableObject {
         d.set(lowPowerMode, forKey: Key.lowPower)
         d.set(outputGainDb, forKey: Key.outputGainDb)
         d.set(bypass, forKey: Key.bypass)
-        d.set(muted, forKey: Key.muted)
         d.set(hotkeyEnabled, forKey: Key.hotkeyEnabled)
         d.set(testRecordingSeconds, forKey: Key.testRecordingSeconds)
         d.set(meterRefreshReduced, forKey: Key.meterRefreshReduced)

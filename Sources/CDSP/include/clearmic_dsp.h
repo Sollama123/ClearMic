@@ -256,7 +256,8 @@ size_t cm_engine_copy_scope_output(cm_engine *engine, float *out, size_t max_fra
 
 /* In-memory A/B test recording (no disk I/O). Buffers are preallocated at cm_engine_create.
  * Recording captures 48 kHz "original" (pre-DSP input, after sample-rate conversion) and
- * 48 kHz "processed" (exactly what is sent to the virtual microphone, including mute). */
+ * 48 kHz "processed" (the enhanced output after gain and limiter, before the mute ramp, so
+ * muting ClearMic while a test is recorded does not turn the enhanced take into silence). */
 void cm_engine_recording_start(cm_engine *engine);
 void cm_engine_recording_stop(cm_engine *engine);
 void cm_engine_recording_clear(cm_engine *engine);

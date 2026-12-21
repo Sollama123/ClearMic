@@ -11,7 +11,7 @@ func usage() -> Never {
       clearmic-dsp selftest [--fixtures <dir>]
       clearmic-dsp process <input.wav> <output.wav> [options]
       clearmic-dsp bench [--seconds N]
-      clearmic-dsp live [--seconds N] [--mic <name>] [--out <name>] [--record]
+      clearmic-dsp live [--seconds N] [--mic <name>] [--out <name>] [--profile <name>] [--trace] [--record]
 
     PROCESS OPTIONS
       --profile natural|balanced|maximum|teaching|low_power   (default: balanced)
@@ -27,6 +27,7 @@ func usage() -> Never {
       Runs the real capture → DSP → virtual-output graph for N seconds (default 5) and prints
       input/output RMS, frames, underruns and ring fill. --record also exercises the in-memory
       test-recording ring (like the Audio Test button). --mic / --out pick devices by name substring.
+      --profile runs a different preset (default: balanced) and --trace prints engine metrics twice a second.
 
     All processing is local. No files are uploaded anywhere.
     """
@@ -317,12 +318,16 @@ func runLive(args: [String]) -> Int32 {
     var micName: String?
     var outName: String?
     var record = false
+    var profile: ProcessingProfile = .balanced
+    var trace = false
     var i = 0
     while i < args.count {
         switch args[i] {
         case "--seconds": i += 1; guard i < args.count, let v = Double(args[i]) else { fail("--seconds needs a number") }; seconds = v
         case "--mic": i += 1; guard i < args.count else { fail("--mic needs a name") }; micName = args[i]
         case "--out": i += 1; guard i < args.count else { fail("--out needs a name") }; outName = args[i]
+        case "--profile": i += 1; guard i < args.count, let p = profileFromString(args[i]) else { fail("unknown profile") }; profile = p
+        case "--trace": trace = true
         case "--record": record = true
         default: fail("unknown live option \(args[i])")
         }
@@ -340,7 +345,7 @@ func runLive(args: [String]) -> Int32 {
     let handle: DSPEngineHandle
     do {
         handle = try DSPEngineHandle(captureRate: mic.nominalSampleRate, outputRate: vout.nominalSampleRate,
-                                     config: ProcessingProfile.balanced.presetConfig)
+                                     config: profile.presetConfig)
     } catch { fail("engine create: \(error.localizedDescription)") }
     let backend = CoreAudioBackend()
     let running: RunningEngine
@@ -348,13 +353,18 @@ func runLive(args: [String]) -> Int32 {
         running = try backend.start(engineHandle: handle, microphone: mic, virtualOutput: vout)
     } catch { fail("start: \(error.localizedDescription)") }
     defer { running.stop() }
-    print("live: \(mic.name) [\(mic.transport.rawValue), \(Int(mic.nominalSampleRate)) Hz] → \(vout.name) [\(Int(vout.nominalSampleRate)) Hz] for \(String(format: "%.1f", seconds)) s")
+    print("live: \(profile.displayName) · \(mic.name) [\(mic.transport.rawValue), \(Int(mic.nominalSampleRate)) Hz] → \(vout.name) [\(Int(vout.nominalSampleRate)) Hz] for \(String(format: "%.1f", seconds)) s")
     if record { running.recordingStart() }
     let t0 = Date()
     var last = running.metrics()
     while Date().timeIntervalSince(t0) < seconds {
         usleep(500_000)
         last = running.metrics()
+        if trace {
+            print(String(format: "  t=%4.1fs in %6.1f out %6.1f prob %.2f gate %@ %.1f dB lev %+.1f dB trans %.1f dB",
+                         Date().timeIntervalSince(t0), last.inputRmsDb, last.outputRmsDb, last.speechProbability,
+                         last.gateOpen ? "open  " : "closed", last.gateGainDb, last.levelerGainDb, last.transientGainDb))
+        }
     }
     let m = last
     print(String(format: "input RMS %6.1f dBFS peak %6.1f | output RMS %6.1f dBFS peak %6.1f | speech %.0f%% | gate %@",

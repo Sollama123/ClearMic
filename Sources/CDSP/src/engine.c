@@ -391,6 +391,7 @@ cm_status cm_engine_create(cm_engine **out, const cm_engine_init *init) {
     if ((st = cm_alloc(&e->stage, CM_FRAME_SIZE)) != CM_OK) goto fail;
     if ((st = cm_alloc(&e->work, CM_FRAME_SIZE)) != CM_OK) goto fail;
     if ((st = cm_alloc(&e->out_frame, CM_FRAME_SIZE)) != CM_OK) goto fail;
+    if ((st = cm_alloc(&e->rec_stage, CM_FRAME_SIZE)) != CM_OK) goto fail;
     if ((st = cm_alloc(&e->gate_curve, CM_FRAME_SIZE)) != CM_OK) goto fail;
     if ((st = cm_alloc(&e->rn_in, CM_FRAME_SIZE)) != CM_OK) goto fail;
     if ((st = cm_alloc(&e->rn_out, CM_FRAME_SIZE)) != CM_OK) goto fail;
@@ -441,7 +442,7 @@ fail:
     if (rs_out) cm_resampler_destroy(rs_out);
     if (ring) cm_ring_destroy(ring);
     if (e->rn) rnnoise_destroy(e->rn);
-    free(e->stage); free(e->work); free(e->out_frame); free(e->gate_curve);
+    free(e->stage); free(e->work); free(e->out_frame); free(e->rec_stage); free(e->gate_curve);
     free(e->rn_in); free(e->rn_out); free(e->dry_line); free(e->tmp_in); free(e->tmp48);
     free(e->render_tmp); free(e->render_mono); free(e->scope_in); free(e->scope_out);
     free(e->rec_orig); free(e->rec_proc);
@@ -455,7 +456,7 @@ void cm_engine_destroy(cm_engine *e) {
     if (e->ring) cm_ring_destroy(e->ring);
     if (e->rs_in) cm_resampler_destroy(e->rs_in);
     if (e->rs_out) cm_resampler_destroy(e->rs_out);
-    free(e->stage); free(e->work); free(e->out_frame); free(e->gate_curve);
+    free(e->stage); free(e->work); free(e->out_frame); free(e->rec_stage); free(e->gate_curve);
     free(e->rn_in); free(e->rn_out); free(e->dry_line); free(e->tmp_in); free(e->tmp48);
     free(e->render_tmp); free(e->render_mono); free(e->scope_in); free(e->scope_out);
     free(e->rec_orig); free(e->rec_proc);
@@ -632,17 +633,22 @@ static void cm_engine_process_frame(cm_engine *e) {
         e->mute_gain += (mute_target - e->mute_gain) * mute_k;
         if (mute_target == 0.0f && e->mute_gain < 0.001f) e->mute_gain = 0.0f;
         if (mute_target == 1.0f && e->mute_gain > 0.999f) e->mute_gain = 1.0f;
-        float y = work[i] * out_gain_lin * e->mute_gain;
-        if (!isfinite(y)) y = 0.0f;
+        /* Gain + limiter first, mute last: the A/B recording taps the enhanced voice so a
+         * take recorded while muted still plays back what enhancement did. */
+        float p = work[i] * out_gain_lin;
+        if (!isfinite(p)) p = 0.0f;
         if (limiter_on) {
-            y = cm_soft_limit(y, &clipped);
-        } else if (y > 1.0f) {
+            p = cm_soft_limit(p, &clipped);
+        } else if (p > 1.0f) {
             clipped++;
-            y = 1.0f;
-        } else if (y < -1.0f) {
+            p = 1.0f;
+        } else if (p < -1.0f) {
             clipped++;
-            y = -1.0f;
+            p = -1.0f;
         }
+        if (!isfinite(p)) p = 0.0f;
+        e->rec_stage[i] = p;
+        float y = p * e->mute_gain;
         if (!isfinite(y)) y = 0.0f;
         out[i] = y;
         out_sum2 += (double)y * (double)y;
@@ -698,7 +704,7 @@ static void cm_publish_frame(cm_engine *e) {
         uint32_t rf = atomic_load_explicit(&e->rec_frames, memory_order_relaxed);
         if (rf + CM_FRAME_SIZE <= CM_RECORD_MAX_FRAMES) {
             memcpy(e->rec_orig + rf, e->stage, sizeof(float) * CM_FRAME_SIZE);
-            memcpy(e->rec_proc + rf, e->out_frame, sizeof(float) * CM_FRAME_SIZE);
+            memcpy(e->rec_proc + rf, e->rec_stage, sizeof(float) * CM_FRAME_SIZE);
             atomic_store_explicit(&e->rec_frames, rf + CM_FRAME_SIZE, memory_order_release);
             if (rf + CM_FRAME_SIZE >= CM_RECORD_MAX_FRAMES)
                 atomic_store_explicit(&e->rec_active, 0, memory_order_relaxed);

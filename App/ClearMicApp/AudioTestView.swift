@@ -25,7 +25,6 @@ final class TestSession: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var player: AVAudioPlayer?
     private var task: Task<Void, Never>?
     private var tempFiles: [URL] = []
-    private var restoredMute: (() -> Void)?
 
     static var capacitySeconds: Int { DSPEngineHandle.recordingCapacity / 48000 }
 
@@ -162,6 +161,8 @@ private struct AudioTestContent: View {
     let duration: Int
     var dismiss: () -> Void
     @State private var outputWarning: String?
+    /// True only while this window muted ClearMic for playback; the unmute restores exactly that.
+    @State private var autoMuted = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -198,9 +199,7 @@ private struct AudioTestContent: View {
                             return
                         }
                         outputWarning = nil
-                        let before = settings.muted
                         session.record(engine: engine, seconds: duration)
-                        if !before { settings.muted = true; model.log("Auto-muted ClearMic during test recording") }
                     } label: {
                         Label("Record \(duration)s", systemImage: "record.circle")
                     }
@@ -246,7 +245,32 @@ private struct AudioTestContent: View {
         .padding(20)
         .frame(width: 600, height: 430)
         .onAppear { model.log("Audio Test opened") }
-        .onDisappear { session.reset() }
+        .onDisappear {
+            restoreAutoMute()
+            session.reset()
+        }
+        // Auto-mute belongs to playback only: recording must stay unmuted so the live output and
+        // the enhanced take are real, and the unmute runs however playback or the window ends
+        // (finished, stopped, window closed, Done, app switched away).
+        .onChange(of: session.phase) { phase in
+            switch phase {
+            case .playing:
+                if !settings.muted {
+                    settings.muted = true
+                    autoMuted = true
+                    model.log("Auto-muted ClearMic during test playback")
+                }
+            default:
+                restoreAutoMute()
+            }
+        }
+    }
+
+    private func restoreAutoMute() {
+        guard autoMuted else { return }
+        autoMuted = false
+        settings.muted = false
+        model.log("Unmuted after Audio Test playback")
     }
 
     private func notice(_ text: String, tint: Color) -> some View {
@@ -281,10 +305,7 @@ private struct AudioTestContent: View {
 
     private func stopAndClose() {
         session.reset()
-        if settings.muted {
-            settings.muted = false
-            model.log("Unmuted after Audio Test")
-        }
+        restoreAutoMute()
         dismiss()
     }
 }

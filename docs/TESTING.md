@@ -8,8 +8,8 @@ The `logs/*.log` files cited below are the raw output of those runs. They were w
 
 ```bash
 Scripts/test.sh             # swift test (both test targets) + C selftest + driver smoke test
-swift test --filter CDSPTests            # 36 C engine / resampler / ring / quality tests
-swift test --filter ClearMicCoreTests    # 80 Swift core tests
+swift test --filter CDSPTests            # 37 C engine / resampler / ring / quality tests
+swift test --filter ClearMicCoreTests    # 81 Swift core tests
 swift test --sanitize=address --filter CDSPTests   # C path under AddressSanitizer
 clearmic-dsp selftest       # 13 C self-test checks (release binary)
 clearmic-dsp bench          # per-profile real-time factor + DSP time per block
@@ -24,12 +24,12 @@ Scripts/diagnose.sh         # environment report (writes logs/diagnose.txt with 
 
 | Suite | Count | Result | Time | Log |
 |---|---|---|---|---|
-| `CDSPTests` — `EngineTests` | 15 | 15 pass | 24.9 s | `logs/` (run) |
+| `CDSPTests` — `EngineTests` | 16 | 16 pass | 25.5 s | `logs/` (run) |
 | `CDSPTests` — `QualityTests` | 9 | 9 pass | 57.1 s | |
 | `CDSPTests` — `ResamplerTests` | 6 | 6 pass | 0.1 s | |
 | `CDSPTests` — `RingBufferTests` | 6 | 6 pass | 0.0 s | |
-| **`CDSPTests` total** | **36** | **36 pass, 0 fail** | 82.1 s | |
-| `ClearMicCoreTests` — AppSettings | 10 | 10 pass | | |
+| **`CDSPTests` total** | **37** | **37 pass, 0 fail** | 81.7 s | |
+| `ClearMicCoreTests` — AppSettings | 11 | 11 pass | | |
 | `ClearMicCoreTests` — CalibrationAdvisor | 7 | 7 pass | | |
 | `ClearMicCoreTests` — DeviceSelection | 9 | 9 pass | | |
 | `ClearMicCoreTests` — DiagnosticsAndHotKey | 8 | 8 pass | | |
@@ -38,13 +38,13 @@ Scripts/diagnose.sh         # environment report (writes logs/diagnose.txt with 
 | `ClearMicCoreTests` — WAVCodec | 9 | 9 pass | | |
 | `ClearMicCoreTests` — DriverInstall | 8 | 8 pass | | |
 | `ClearMicCoreTests` — KeyEventFilter | 4 | 4 pass | | |
-| **`ClearMicCoreTests` total** | **80** | **80 pass, 0 fail** | 0.12 s | |
-| **Swift tests total** | **116** | **116 pass** | ~82 s | |
+| **`ClearMicCoreTests` total** | **81** | **81 pass, 0 fail** | 0.12 s | |
+| **Swift tests total** | **118** | **118 pass** | ~82 s | |
 | `clearmic-dsp selftest` | 13 | 13 PASS, `SELFTEST PASSED` | < 5 s | `logs/selftest-release.log` |
 | `Scripts/test-driver.sh` | 94 | 94 PASS, `ALL DRIVER CHECKS PASSED` | < 5 s | |
 | `CDSPTests` under AddressSanitizer | 36 | 36 pass, exit 0 | 299 s | `logs/asan-cdsptests.log` |
 
-`Scripts/test.sh` runs the same commands and prints a summary; CI (`.github/workflows/ci.yml`) runs `swift test`, the C self-test and the driver test on macOS 15, plus the Release app build on macOS 15. The two app-helper suites and the 80-test core total were re-run on 2026-12-20 (Xcode 27.3); the rest of this page's numbers are from the 2026-12-19 run.
+`Scripts/test.sh` runs the same commands and prints a summary; CI (`.github/workflows/ci.yml`) runs `swift test`, the C self-test and the driver test on macOS 15, plus the Release app build on macOS 15. The 118-test Swift total, the C self-test (13/13) and the driver checks (94/94) were re-run on 2026-12-20 (Xcode 27.3), including the new muted-recording regression test (`EngineTests.testRecordingKeepsEnhancedSignalWhileMuted`: muted live output < −80 dBFS, enhanced take −15.8 dBFS Maximum / −17.4 dBFS Balanced vs −19.6 dBFS input) and mute-never-persists tests. The AddressSanitizer row is from the 2026-12-19 run, before that test was added.
 
 ### C self-test checks (`clearmic-dsp selftest`)
 

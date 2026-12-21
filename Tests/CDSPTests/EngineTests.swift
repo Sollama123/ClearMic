@@ -228,6 +228,53 @@ final class EngineTests: XCTestCase {
         cm_engine_capture_stopped(engine)
     }
 
+    /// Regression: Audio Test plays the "Enhanced" take back from the engine's recording ring.
+    /// That buffer used to be copied from the post-mute output, so any take recorded while
+    /// ClearMic was muted was digital silence. The enhanced tap must ignore the mute ramp.
+    func testRecordingKeepsEnhancedSignalWhileMuted() {
+        for profile in [ProcessingProfile.maximum, .balanced] {
+            let engine = makeEngine(profile: profile)
+            defer { cm_engine_destroy(engine) }
+            let (speech, _) = Fixture.samples("speech")
+            let slice = Array(speech.prefix(48000 * 3))
+            var cfg = profile.presetConfig.cmConfig
+            cfg.muted = 1
+            XCTAssertEqual(cm_engine_set_config(engine, &cfg), CM_OK)
+            cm_engine_capture_started(engine)
+            XCTAssertEqual(cm_engine_recording_frames(engine), 0)
+            cm_engine_recording_clear(engine)
+            cm_engine_recording_start(engine)
+            var rendered = [Float](repeating: 0, count: 512)
+            var fed = 0
+            while fed < slice.count {
+                let n = min(512, slice.count - fed)
+                _ = slice.withUnsafeBufferPointer { cm_engine_capture(engine, $0.baseAddress! + fed, n, 1) }
+                fed += n
+                _ = cm_engine_render(engine, &rendered, 512, 1)
+            }
+            cm_engine_recording_stop(engine)
+            var m = cm_metrics()
+            cm_engine_get_metrics(engine, &m)
+            XCTAssertTrue(m.muted != 0, "\(profile): engine must be muted")
+            XCTAssertLessThan(m.output_rms_db, -80, "\(profile): muted live output must be silent")
+
+            let frames = Int(cm_engine_recording_frames(engine))
+            // The recording tap publishes complete 480-frame blocks behind the engine latency, so the
+            // take can be up to the pipeline latency shorter than the audio fed in.
+            XCTAssertGreaterThanOrEqual(frames, slice.count - 4800, "\(profile): recording length")
+            XCTAssertGreaterThan(frames, 48000 * 2, "\(profile): recording should cover most of the take")
+            var original = [Float](repeating: 0, count: frames)
+            var processed = [Float](repeating: 0, count: frames)
+            XCTAssertEqual(Int(cm_engine_recording_copy(engine, &original, &processed, UInt32(frames))), frames)
+            let procDb = Metrics.rmsDb(processed, range: 24000..<frames)
+            let origDb = Metrics.rmsDb(original, range: 24000..<frames)
+            print("MUTED RECORDING \(profile) original \(origDb) dBFS, enhanced \(procDb) dBFS")
+            XCTAssertGreaterThan(procDb, -60, "\(profile): enhanced take must not be silence while muted")
+            XCTAssertGreaterThan(procDb, origDb - 12, "\(profile): enhanced take should stay near the input level")
+            cm_engine_capture_stopped(engine)
+        }
+    }
+
     func testConcurrentCaptureAndRenderThreads() {
         let engine = makeEngine()
         defer { cm_engine_destroy(engine) }

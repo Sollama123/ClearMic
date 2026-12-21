@@ -60,10 +60,22 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertTrue(r.lowPowerMode)
         XCTAssertEqual(r.outputGainDb, 4.5, accuracy: 1e-9)
         XCTAssertTrue(r.bypass)
-        XCTAssertTrue(r.muted)
         XCTAssertFalse(r.hotkeyEnabled)
         XCTAssertEqual(r.testRecordingSeconds, 12)
         XCTAssertTrue(r.meterRefreshReduced)
+        // Mute is a live control, not a preference: it must never come back after a relaunch.
+        XCTAssertFalse(r.muted, "mute must not survive a relaunch")
+    }
+
+    func testMuteNeverSurvivesRelaunch() {
+        let s = AppSettings(defaults: defaults)
+        s.muted = true
+        XCTAssertTrue(s.effectiveConfig.muted)
+        defaults.set(true, forKey: AppSettings.Key.muted) // value left behind by an older build
+        let r = AppSettings(defaults: defaults)
+        XCTAssertFalse(r.muted)
+        XCTAssertFalse(r.effectiveConfig.muted)
+        XCTAssertNil(defaults.object(forKey: AppSettings.Key.muted), "stale persisted mute must be cleaned up")
     }
 
     func testClearingMicrophoneUIDRemovesItFromDefaults() {

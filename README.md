@@ -10,8 +10,8 @@ SwiftUI app + Swift core + C real-time DSP (RNNoise, VAD-based gates, transient 
 
 | Area | State | Evidence |
 |---|---|---|
-| C DSP engine (pipeline, presets, drift control) | Implemented, compiled, tested | 36 Swift tests (`CDSPTests`), CLI `selftest` 13/13 PASS |
-| Swift core (settings, device selection, controller, WAV, calibration, diagnostics) | Implemented, compiled, tested | 80 Swift tests (`ClearMicCoreTests`) |
+| C DSP engine (pipeline, presets, drift control) | Implemented, compiled, tested | 37 Swift tests (`CDSPTests`), CLI `selftest` 13/13 PASS |
+| Swift core (settings, device selection, controller, WAV, calibration, diagnostics) | Implemented, compiled, tested | 81 Swift tests (`ClearMicCoreTests`) |
 | CLI (`clearmic-dsp info / selftest / process / bench / live`) | Implemented, compiled, tested | `selftest` PASS; `bench` numbers below; `live` runs the real capture → virtual-mic graph |
 | SwiftUI app bundle | Implemented, compiled, launched, live audio verified | `xcodebuild` BUILD SUCCEEDED; dashboard shows **Enhancing** with live input (In −54.9 dBFS) routed MacBook Air Microphone → ClearMic Virtual Mic |
 | Live microphone capture (AUHAL input) + in-memory recording | **VERIFIED** (macOS 27.0.1, arm64) | `clearmic-dsp live --seconds 3 --record`: input RMS −51.9 dBFS, 301 frames, 0 underruns, ring fill 1226/1200; recording 3.02 s, original RMS −47.8 dBFS, processed −70.6 dBFS; exit 0 (gate closed = ambient only). A capture bug found by this test is fixed (CODE_AUDIT A11) |
@@ -125,8 +125,8 @@ logs/                  measured quality metrics and verification logs from the b
 
 `Scripts/test.sh` runs everything that does not need audio hardware or admin rights:
 
-- **36** `CDSPTests` (engine lifecycle, latency, ring buffer, resampler, drift controller, typing-while-speaking quality, mouse, fan, clicks-only, speech preservation, profile scaling, bypass transparency).
-- **80** `ClearMicCoreTests` (settings persistence/clamping, device selection rules incl. ClearMic Virtual Mic and BlackHole fallback, reconnect policy, controller lifecycle with a fake backend, WAV codec, calibration advisor, diagnostics, hotkey spec, profile metadata, driver-install helpers, key-event filter).
+- **37** `CDSPTests` (engine lifecycle, latency, ring buffer, resampler, drift controller, typing-while-speaking quality, mouse, fan, clicks-only, speech preservation, profile scaling, bypass transparency, muted-recording regression).
+- **81** `ClearMicCoreTests` (settings persistence/clamping, mute never persisted, device selection rules incl. ClearMic Virtual Mic and BlackHole fallback, reconnect policy, controller lifecycle with a fake backend, WAV codec, calibration advisor, diagnostics, hotkey spec, profile metadata, driver-install helpers, key-event filter).
 - **13** C engine self-test checks (`clearmic-dsp selftest`).
 - **94** virtual microphone driver checks (CFPlugIn load, property model, IO start/stop, timestamps, bit-exact loopback incl. ring wrap, stale-read silence).
 
@@ -168,11 +168,11 @@ ClearMic is MIT-licensed (see [`LICENSE`](LICENSE)). RNNoise is BSD-3-Clause (`d
 
 | # | Deliverable | Implemented | Compiled | Tested | Hardware-verified |
 |---|---|---|---|---|---|
-| 1 | C DSP engine (pipeline, presets, drift control) | yes | yes | yes (36 tests + selftest) | no |
+| 1 | C DSP engine (pipeline, presets, drift control) | yes | yes | yes (37 tests + selftest) | no |
 | 2 | Transient suppressor for typing while speaking | yes | yes | yes (fixture quality tests) | no |
 | 3 | Resampler + drift control | yes | yes | yes (resampler + 30 s drift test) | no |
 | 4 | Core Audio capture/playback (AUHAL, C callbacks) | yes | yes | no (needs devices) | no |
-| 5 | Swift core library | yes | yes | yes (80 tests) | n/a |
+| 5 | Swift core library | yes | yes | yes (81 tests) | n/a |
 | 6 | Engine controller lifecycle / reconnect / hot-apply | yes | yes | yes (fake backend) | no |
 | 7 | CLI (`info`, `selftest`, `process`, `bench`, `live`) | yes | yes | yes (`live` also verified real capture → virtual mic on this Mac) | n/a |
 | 8 | SwiftUI app (dashboard, meter, scope) | yes | yes | launched + rendered screenshot | no |
@@ -183,7 +183,7 @@ ClearMic is MIT-licensed (see [`LICENSE`](LICENSE)). RNNoise is BSD-3-Clause (`d
 | 13 | BlackHole 2ch fallback detection | yes | yes | yes (selection tests) | no |
 | 14 | Original app icon | yes | yes | rendered, in bundle (`AppIcon.icns`) | n/a |
 | 15 | Scripts (bootstrap/build/test/run/package/diagnose + driver) | yes | n/a | build, test, build-driver, test-driver, package, diagnose run here; bootstrap/run/install-driver not run end-to-end | n/a |
-| 16 | Tests: 36 CDSP + 80 core + driver | yes | yes | all pass here | n/a |
+| 16 | Tests: 37 CDSP + 81 core + driver | yes | yes | all pass here | n/a |
 | 17 | Docs (ARCHITECTURE, CODE_AUDIT, ROADMAP, TESTING, PRIVACY, THIRD_PARTY_NOTICES, VIRTUAL_MIC, HARDWARE_CHECKLIST) | yes | n/a | reviewed | n/a |
 | 18 | CI workflow, issue/PR templates | yes | GitHub Actions runs 50696215358 (main) and 50696989761 (PR branch): `macos-15` tests and Release app build passed; the retired `macos-14` runner was removed from `.github/workflows/ci.yml` | partial | n/a |
 | 19 | Packaging (dist folder, ZIP, DMG) | yes | yes | produced locally: `dist/ClearMic-0.3.0-beta.1/`, ZIP 6.4 MB, DMG 6.6 MB; `codesign --verify` passes (ad-hoc) | not on a second Mac |

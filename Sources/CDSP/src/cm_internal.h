@@ -191,7 +191,8 @@ typedef struct cm_engine {
     float *tmp_in;    /* CM_CAPTURE_IN_CHUNK mono device-rate samples */
     float *tmp48;     /* CM_TMP48_CAP 48 kHz mono samples */
     float *work;      /* 480-sample working frame */
-    float *out_frame; /* 480-sample processed frame */
+    float *out_frame; /* 480-sample processed frame (what is sent to the virtual mic) */
+    float *rec_stage; /* 480-sample enhanced frame before mute (A/B recording tap) */
     float *gate_curve;
     float *rn_in;  /* RNNoise input (16-bit amplitude scale) */
     float *rn_out; /* RNNoise output (16-bit amplitude scale) */

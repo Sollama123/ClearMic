@@ -4,6 +4,8 @@
 
 SwiftUI app + Swift core + C real-time DSP (RNNoise, VAD-based gates, transient suppressor, leveler, limiter) + ClearMic's own virtual microphone driver. No Electron, no web UI, no cloud, no telemetry, no recordings on disk by default.
 
+**Website:** <https://sollama123.github.io/ClearMic/> — plain HTML, CSS and vanilla JS in [`site/`](site/), published by GitHub Pages on every push to `main` ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). No framework, no build step, no external requests. To preview locally, open `site/index.html` or run `python3 -m http.server 8000 --directory site`. What each image and audio clip is, and how it was made: [`site/assets/README.md`](site/assets/README.md).
+
 ---
 
 ## Status at a glance
@@ -100,6 +102,8 @@ Tests/CDSPTests/       Engine, ring/resampler, quality tests + WAV fixtures (see
 Tests/ClearMicCoreTests/  Settings, device selection, reconnect, controller, WAV, calibration, diagnostics, hotkey
 Scripts/               bootstrap, build, test, run, package, diagnose, build-driver, test-driver, install-driver, uninstall-driver, make-icon
 docs/                  ARCHITECTURE, CODE_AUDIT, ROADMAP, TESTING, PRIVACY, VIRTUAL_MIC, THIRD_PARTY_NOTICES, HARDWARE_CHECKLIST
+site/                  the public website: index.html, styles.css, app.js, assets/ (screenshots, favicon, audio renders)
+.github/workflows/     ci.yml (tests + app build) and pages.yml (deploy site/ to GitHub Pages)
 project.yml            XcodeGen spec for ClearMic.app
 logs/                  measured quality metrics and verification logs from the build machine (local, git-ignored)
 ```

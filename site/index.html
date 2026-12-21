@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClearMic — real-time microphone enhancer for macOS</title>
+  <meta name="description" content="ClearMic removes keyboard clicks, fan noise and room rumble from your microphone in real time, on your Mac. Own virtual microphone driver, five profiles, 20 ms latency, no cloud, no telemetry.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F4F6F4">
+  <meta name="theme-color" content="#0A0F0D" media="(prefers-color-scheme: dark)">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ClearMic">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="ClearMic — real-time microphone enhancer for macOS">
+  <meta property="og:description" content="ClearMic removes keyboard clicks, fan noise and room rumble from your microphone in real time, on your Mac. Own virtual microphone driver, five profiles, 20 ms latency, no cloud, no telemetry.">
+  <meta property="og:image" content="assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ClearMic — Your voice, without the room. 0.3.0-beta.1 private beta for macOS 13 or later.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ClearMic — real-time microphone enhancer for macOS">
+  <meta name="twitter:description" content="ClearMic removes keyboard clicks, fan noise and room rumble from your microphone in real time, on your Mac. Own virtual microphone driver, five profiles, 20 ms latency, no cloud, no telemetry.">
+  <meta name="twitter:image" content="assets/og.png">
+  <meta name="twitter:image:alt" content="ClearMic — Your voice, without the room. 0.3.0-beta.1 private beta for macOS 13 or later.">
+
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+
+  <script>document.documentElement.classList.add('js');</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ClearMic","applicationCategory":"AudioApplication","operatingSystem":"macOS 13+","softwareVersion":"0.3.0-beta.1"}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="site-header">
+    <div class="wrap header__inner">
+      <a class="wordmark" href="#top" aria-label="ClearMic — back to top">
+        <svg class="wordmark__glyph" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <rect x="3" y="8" width="5" height="9" rx="2"/>
+          <rect x="12" y="3" width="5" height="14" rx="2"/>
+        </svg>
+        ClearMic
+      </a>
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu">
+        <span class="menu-toggle__bars" aria-hidden="true"><span></span><span></span></span>
+        Menu
+      </button>
+      <div class="site-menu" id="site-menu">
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="#how">How it works</a></li>
+            <li><a href="#profiles">Profiles</a></li>
+            <li><a href="#measured">Measured</a></li>
+            <li><a href="#privacy">Privacy</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ul>
+        </nav>
+        <div class="header__actions">
+          <a class="btn btn-primary btn-small" href="#download">Get ClearMic</a>
+          <a class="header__source" href="https://github.com/Sollama123/ClearMic" rel="noopener noreferrer">Source</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="hero__grid">
+          <div class="hero__copy">
+            <div class="hero__top">
+              <p class="eyebrow">MACOS · REAL-TIME MICROPHONE ENHANCER</p>
+              <span class="chip-warn">PRIVATE BETA</span>
+            </div>
+            <h1 id="hero-title">Your voice, without the room<span class="dot">.</span></h1>
+            <p class="hero__sub">ClearMic cleans your microphone as you speak — keyboard clicks, fan hum and room noise gone before any app hears you. It runs entirely on your Mac.</p>
+            <div class="hero__actions">
+              <a class="btn btn-primary" href="#download">Get ClearMic</a>
+              <a class="text-link" href="#how">How it works <span aria-hidden="true">→</span></a>
+            </div>
+            <p class="meta">0.3.0-beta.1 · macOS 13 or later · Apple silicon &amp; Intel</p>
+          </div>
+          <div class="hero__shot">
+            <figure class="shot-frame">
+              <img src="assets/dashboard.png" width="1080" height="1496" alt="The ClearMic 0.3.0-beta.1 dashboard with status Enhancing: MacBook Air Microphone routed to ClearMic Virtual Mic, the Maximum profile selected, live levels (In −44.6 dBFS, Out −96.4 dBFS), isolation strength 100 % and output gain +0.0 dB.">
+            </figure>
+          </div>
+        </div>
+      </div>
+      <div class="wrap">
+        <figure class="signal-band">
+          <svg class="signal-band__svg" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <path class="wave-orig" d="M0.0,50.9 L3.0,37.9 L6.0,38.5 L9.0,43.6 L12.0,46.4 L15.0,48.1 L18.0,41.3 L21.0,34.5 L24.1,37.9 L27.1,49.3 L30.1,50.9 L33.1,36.8 L36.1,36.2 L39.1,41.9 L42.1,50.4 L45.1,56.6 L48.1,56.6 L51.1,40.8 L54.1,23.8 L57.1,39.1 L60.1,37.9 L63.1,35.7 L66.1,38.5 L69.1,42.5 L72.2,35.7 L75.2,36.2 L78.2,32.8 L81.2,30.6 L84.2,35.1 L87.2,37.9 L90.2,33.4 L93.2,52.6 L96.2,56.0 L99.2,40.8 L102.2,31.2 L105.2,31.7 L108.2,31.7 L111.2,35.7 L114.2,50.4 L117.2,40.8 L120.3,41.3 L123.3,39.1 L126.3,37.9 L129.3,35.7 L132.3,34.0 L135.3,35.7 L138.3,42.5 L141.3,58.3 L144.3,52.1 L147.3,36.2 L150.3,41.9 L153.3,37.9 L156.3,37.4 L159.3,37.9 L162.3,35.7 L165.3,38.5 L168.4,47.6 L171.4,52.1 L174.4,50.4 L177.4,51.5 L180.4,54.9 L183.4,60.0 L186.4,41.3 L189.4,59.4 L192.4,48.7 L195.4,60.0 L198.4,60.0 L201.4,60.0 L204.4,60.0 L207.4,41.3 L210.4,56.6 L213.4,51.5 L216.5,43.0 L219.5,37.9 L222.5,40.8 L225.5,40.2 L228.5,36.2 L231.5,47.0 L234.5,47.0 L237.5,54.3 L240.5,56.6 L243.5,52.1 L246.5,46.4 L249.5,31.7 L252.5,34.5 L255.5,37.4 L258.5,37.9 L261.5,51.5 L264.6,45.9 L267.6,44.2 L270.6,34.5 L273.6,35.1 L276.6,36.8 L279.6,41.9 L282.6,41.9 L285.6,23.2 L288.6,36.2 L291.6,51.5 L294.6,58.9 L297.6,55.5 L300.6,56.0 L303.6,40.8 L306.6,27.2 L309.6,37.9 L312.7,39.6 L315.7,45.9 L318.7,47.0 L321.7,34.5 L324.7,34.5 L327.7,35.1 L330.7,37.9 L333.7,39.1 L336.7,56.0 L339.7,50.4 L342.7,36.8 L345.7,31.2 L348.7,34.0 L351.7,36.2 L354.7,36.8 L357.7,37.4 L360.8,30.6 L363.8,32.3 L366.8,34.0 L369.8,37.4 L372.8,47.0 L375.8,58.3 L378.8,35.1 L381.8,56.0 L384.8,40.8 L387.8,39.6 L390.8,40.2 L393.8,41.3 L396.8,57.2 L399.8,36.8 L402.8,57.7 L405.8,52.1 L408.9,49.8 L411.9,32.8 L414.9,31.2 L417.9,31.7 L420.9,34.5 L423.9,52.6 L426.9,54.3 L429.9,45.9 L432.9,37.4 L435.9,39.6 L438.9,36.8 L441.9,48.7 L444.9,49.8 L447.9,52.6 L450.9,57.7 L453.9,60.0 L457.0,60.0 L460.0,41.9 L463.0,50.4 L466.0,60.0 L469.0,60.0 L472.0,59.4 L475.0,52.6 L478.0,48.1 L481.0,40.2 L484.0,34.0 L487.0,32.8 L490.0,32.3 L493.0,35.1 L496.0,45.9 L499.0,35.1 L502.0,39.6 L505.1,39.6 L508.1,44.2 L511.1,58.3 L514.1,56.0 L517.1,35.7 L520.1,36.2 L523.1,36.2 L526.1,42.5 L529.1,49.3 L532.1,52.6 L535.1,26.1 L538.1,37.9 L541.1,33.4 L544.1,32.8 L547.1,35.7 L550.1,50.9 L553.2,39.6 L556.2,44.2 L559.2,34.0 L562.2,33.4 L565.2,33.4 L568.2,36.8 L571.2,36.8 L574.2,40.8 L577.2,34.0 L580.2,31.7 L583.2,33.4 L586.2,52.6 L589.2,55.5 L592.2,44.2 L595.2,39.1 L598.2,36.8 L601.3,50.9 L604.3,57.2 L607.3,57.2 L610.3,34.5 L613.3,36.2 L616.3,49.8 L619.3,56.0 L622.3,53.2 L625.3,45.9 L628.3,34.0 L631.3,21.0 L634.3,35.1 L637.3,35.7 L640.3,49.3 L643.3,58.9 L646.3,54.9 L649.4,38.5 L652.4,36.2 L655.4,33.4 L658.4,41.3 L661.4,37.9 L664.4,39.1 L667.4,48.1 L670.4,35.1 L673.4,47.6 L676.4,39.6 L679.4,36.8 L682.4,37.9 L685.4,38.5 L688.4,35.1 L691.4,40.2 L694.4,31.2 L697.5,41.3 L700.5,42.5 L703.5,44.2 L706.5,32.8 L709.5,42.5 L712.5,55.5 L715.5,58.3 L718.5,60.0 L721.5,59.4 L724.5,41.9 L727.5,60.0 L730.5,53.2 L733.5,60.0 L736.5,60.0 L739.5,60.0 L742.5,39.1 L745.6,60.0 L748.6,45.3 L751.6,38.5 L754.6,42.5 L757.6,58.3 L760.6,57.2 L763.6,40.8 L766.6,51.5 L769.6,40.2 L772.6,40.2 L775.6,45.3 L778.6,58.3 L781.6,39.1 L784.6,58.9 L787.6,43.6 L790.6,31.2 L793.7,30.0 L796.7,31.7 L799.7,35.7 L802.7,34.5 L805.7,39.1 L808.7,35.1 L811.7,43.6 L814.7,56.6 L817.7,57.7 L820.7,56.6 L823.7,32.3 L826.7,28.3 L829.7,34.5 L832.7,35.7 L835.7,38.5 L838.7,57.2 L841.8,51.5 L844.8,34.0 L847.8,48.7 L850.8,59.4 L853.8,48.1 L856.8,41.3 L859.8,34.5 L862.8,32.8 L865.8,35.7 L868.8,44.7 L871.8,50.4 L874.8,53.2 L877.8,52.1 L880.8,39.1 L883.8,34.5 L886.8,34.0 L889.9,34.5 L892.9,43.0 L895.9,52.6 L898.9,41.3 L901.9,38.5 L904.9,39.1 L907.9,52.6 L910.9,41.3 L913.9,38.5 L916.9,40.2 L919.9,43.0 L922.9,37.9 L925.9,35.7 L928.9,36.8 L931.9,39.6 L934.9,44.7 L938.0,37.9 L941.0,43.0 L944.0,39.6 L947.0,40.2 L950.0,43.0 L953.0,56.6 L956.0,38.5 L959.0,28.9 L962.0,28.9 L965.0,30.6 L968.0,32.3 L971.0,35.7 L974.0,36.8 L977.0,47.6 L980.0,54.9 L983.0,58.9 L986.1,60.0 L989.1,60.0 L992.1,39.6 L995.1,60.0 L998.1,49.8 L1001.1,60.0 L1004.1,57.7 L1007.1,56.6 L1010.1,48.7 L1013.1,37.4 L1016.1,39.1 L1019.1,39.1 L1022.1,36.8 L1025.1,37.4 L1028.1,41.3 L1031.1,37.9 L1034.2,41.9 L1037.2,32.3 L1040.2,30.0 L1043.2,31.7 L1046.2,37.9 L1049.2,36.2 L1052.2,48.7 L1055.2,57.2 L1058.2,50.4 L1061.2,47.0 L1064.2,45.9 L1067.2,35.7 L1070.2,37.4 L1073.2,45.3 L1076.2,55.5 L1079.2,55.5 L1082.3,56.0 L1085.3,41.3 L1088.3,39.1 L1091.3,38.5 L1094.3,40.8 L1097.3,53.2 L1100.3,59.4 L1103.3,39.1 L1106.3,42.5 L1109.3,32.3 L1112.3,30.6 L1115.3,31.7 L1118.3,36.8 L1121.3,40.2 L1124.3,37.9 L1127.3,41.3 L1130.4,36.2 L1133.4,35.1 L1136.4,34.5 L1139.4,36.8 L1142.4,37.9 L1145.4,37.4 L1148.4,48.7 L1151.4,52.1 L1154.4,40.8 L1157.4,36.2 L1160.4,35.7 L1163.4,36.8 L1166.4,28.3 L1169.4,36.2 L1172.4,44.2 L1175.4,55.5 L1178.5,49.3 L1181.5,49.3 L1184.5,36.2 L1187.5,40.2 L1190.5,34.5 L1193.5,31.2 L1196.5,32.8 L1199.5,34.5 L1202.5,41.3 L1205.5,35.1 L1208.5,36.2 L1211.5,30.0 L1214.5,31.2 L1217.5,35.1 L1220.5,32.8 L1223.5,37.4 L1226.6,49.3 L1229.6,47.0 L1232.6,35.7 L1235.6,45.3 L1238.6,57.2 L1241.6,35.7 L1244.6,55.5 L1247.6,36.2 L1250.6,37.9 L1253.6,38.5 L1256.6,39.1 L1259.6,41.3 L1262.6,37.9 L1265.6,35.7 L1268.6,36.8 L1271.6,39.6 L1274.7,39.6 L1277.7,34.5 L1280.7,34.5 L1283.7,27.8 L1286.7,51.5 L1289.7,42.5 L1292.7,37.4 L1295.7,36.2 L1298.7,35.1 L1301.7,37.4 L1304.7,51.5 L1307.7,59.4 L1310.7,58.3 L1313.7,49.3 L1316.7,40.8 L1319.7,30.0 L1322.8,29.5 L1325.8,27.2 L1328.8,36.2 L1331.8,43.0 L1334.8,40.8 L1337.8,50.4 L1340.8,35.1 L1343.8,47.6 L1346.8,56.6 L1349.8,54.9 L1352.8,38.5 L1355.8,35.7 L1358.8,33.4 L1361.8,34.0 L1364.8,40.2 L1367.8,44.7 L1370.9,48.1 L1373.9,52.6 L1376.9,56.6 L1379.9,56.0 L1382.9,36.8 L1385.9,32.8 L1388.9,31.7 L1391.9,33.4 L1394.9,34.0 L1397.9,37.4 L1400.9,36.8 L1403.9,37.9 L1406.9,40.2 L1409.9,44.7 L1412.9,50.4 L1415.9,57.7 L1419.0,59.4 L1422.0,38.5 L1425.0,51.5 L1428.0,60.0 L1431.0,60.0 L1434.0,60.0 L1437.0,60.0 L1440.0,60.0 L1440.0,60.0 L1437.0,60.0 L1434.0,60.0 L1431.0,60.0 L1428.0,60.0 L1425.0,68.5 L1422.0,81.5 L1419.0,60.6 L1415.9,62.3 L1412.9,69.6 L1409.9,75.3 L1406.9,79.8 L1403.9,82.1 L1400.9,83.2 L1397.9,82.6 L1394.9,86.0 L1391.9,86.6 L1388.9,88.3 L1385.9,87.2 L1382.9,83.2 L1379.9,64.0 L1376.9,63.4 L1373.9,67.4 L1370.9,71.9 L1367.8,75.3 L1364.8,79.8 L1361.8,86.0 L1358.8,86.6 L1355.8,84.3 L1352.8,81.5 L1349.8,65.1 L1346.8,63.4 L1343.8,72.4 L1340.8,84.9 L1337.8,69.6 L1334.8,79.2 L1331.8,77.0 L1328.8,83.8 L1325.8,92.8 L1322.8,90.5 L1319.7,90.0 L1316.7,79.2 L1313.7,70.7 L1310.7,61.7 L1307.7,60.6 L1304.7,68.5 L1301.7,82.6 L1298.7,84.9 L1295.7,83.8 L1292.7,82.6 L1289.7,77.5 L1286.7,68.5 L1283.7,92.2 L1280.7,85.5 L1277.7,85.5 L1274.7,80.4 L1271.6,80.4 L1268.6,83.2 L1265.6,84.3 L1262.6,82.1 L1259.6,78.7 L1256.6,80.9 L1253.6,81.5 L1250.6,82.1 L1247.6,83.8 L1244.6,64.5 L1241.6,84.3 L1238.6,62.8 L1235.6,74.7 L1232.6,84.3 L1229.6,73.0 L1226.6,70.7 L1223.5,82.6 L1220.5,87.2 L1217.5,84.9 L1214.5,88.8 L1211.5,90.0 L1208.5,83.8 L1205.5,84.9 L1202.5,78.7 L1199.5,85.5 L1196.5,87.2 L1193.5,88.8 L1190.5,85.5 L1187.5,79.8 L1184.5,83.8 L1181.5,70.7 L1178.5,70.7 L1175.4,64.5 L1172.4,75.8 L1169.4,83.8 L1166.4,91.7 L1163.4,83.2 L1160.4,84.3 L1157.4,83.8 L1154.4,79.2 L1151.4,67.9 L1148.4,71.3 L1145.4,82.6 L1142.4,82.1 L1139.4,83.2 L1136.4,85.5 L1133.4,84.9 L1130.4,83.8 L1127.3,78.7 L1124.3,82.1 L1121.3,79.8 L1118.3,83.2 L1115.3,88.3 L1112.3,89.4 L1109.3,87.7 L1106.3,77.5 L1103.3,80.9 L1100.3,60.6 L1097.3,66.8 L1094.3,79.2 L1091.3,81.5 L1088.3,80.9 L1085.3,78.7 L1082.3,64.0 L1079.2,64.5 L1076.2,64.5 L1073.2,74.7 L1070.2,82.6 L1067.2,84.3 L1064.2,74.1 L1061.2,73.0 L1058.2,69.6 L1055.2,62.8 L1052.2,71.3 L1049.2,83.8 L1046.2,82.1 L1043.2,88.3 L1040.2,90.0 L1037.2,87.7 L1034.2,78.1 L1031.1,82.1 L1028.1,78.7 L1025.1,82.6 L1022.1,83.2 L1019.1,80.9 L1016.1,80.9 L1013.1,82.6 L1010.1,71.3 L1007.1,63.4 L1004.1,62.3 L1001.1,60.0 L998.1,70.2 L995.1,60.0 L992.1,80.4 L989.1,60.0 L986.1,60.0 L983.0,61.1 L980.0,65.1 L977.0,72.4 L974.0,83.2 L971.0,84.3 L968.0,87.7 L965.0,89.4 L962.0,91.1 L959.0,91.1 L956.0,81.5 L953.0,63.4 L950.0,77.0 L947.0,79.8 L944.0,80.4 L941.0,77.0 L938.0,82.1 L934.9,75.3 L931.9,80.4 L928.9,83.2 L925.9,84.3 L922.9,82.1 L919.9,77.0 L916.9,79.8 L913.9,81.5 L910.9,78.7 L907.9,67.4 L904.9,80.9 L901.9,81.5 L898.9,78.7 L895.9,67.4 L892.9,77.0 L889.9,85.5 L886.8,86.0 L883.8,85.5 L880.8,80.9 L877.8,67.9 L874.8,66.8 L871.8,69.6 L868.8,75.3 L865.8,84.3 L862.8,87.2 L859.8,85.5 L856.8,78.7 L853.8,71.9 L850.8,60.6 L847.8,71.3 L844.8,86.0 L841.8,68.5 L838.7,62.8 L835.7,81.5 L832.7,84.3 L829.7,85.5 L826.7,91.7 L823.7,87.7 L820.7,63.4 L817.7,62.3 L814.7,63.4 L811.7,76.4 L808.7,84.9 L805.7,80.9 L802.7,85.5 L799.7,84.3 L796.7,88.3 L793.7,90.0 L790.6,88.8 L787.6,76.4 L784.6,61.1 L781.6,80.9 L778.6,61.7 L775.6,74.7 L772.6,79.8 L769.6,79.8 L766.6,68.5 L763.6,79.2 L760.6,62.8 L757.6,61.7 L754.6,77.5 L751.6,81.5 L748.6,74.7 L745.6,60.0 L742.5,80.9 L739.5,60.0 L736.5,60.0 L733.5,60.0 L730.5,66.8 L727.5,60.0 L724.5,78.1 L721.5,60.6 L718.5,60.0 L715.5,61.7 L712.5,64.5 L709.5,77.5 L706.5,87.2 L703.5,75.8 L700.5,77.5 L697.5,78.7 L694.4,88.8 L691.4,79.8 L688.4,84.9 L685.4,81.5 L682.4,82.1 L679.4,83.2 L676.4,80.4 L673.4,72.4 L670.4,84.9 L667.4,71.9 L664.4,80.9 L661.4,82.1 L658.4,78.7 L655.4,86.6 L652.4,83.8 L649.4,81.5 L646.3,65.1 L643.3,61.1 L640.3,70.7 L637.3,84.3 L634.3,84.9 L631.3,99.0 L628.3,86.0 L625.3,74.1 L622.3,66.8 L619.3,64.0 L616.3,70.2 L613.3,83.8 L610.3,85.5 L607.3,62.8 L604.3,62.8 L601.3,69.1 L598.2,83.2 L595.2,80.9 L592.2,75.8 L589.2,64.5 L586.2,67.4 L583.2,86.6 L580.2,88.3 L577.2,86.0 L574.2,79.2 L571.2,83.2 L568.2,83.2 L565.2,86.6 L562.2,86.6 L559.2,86.0 L556.2,75.8 L553.2,80.4 L550.1,69.1 L547.1,84.3 L544.1,87.2 L541.1,86.6 L538.1,82.1 L535.1,93.9 L532.1,67.4 L529.1,70.7 L526.1,77.5 L523.1,83.8 L520.1,83.8 L517.1,84.3 L514.1,64.0 L511.1,61.7 L508.1,75.8 L505.1,80.4 L502.0,80.4 L499.0,84.9 L496.0,74.1 L493.0,84.9 L490.0,87.7 L487.0,87.2 L484.0,86.0 L481.0,79.8 L478.0,71.9 L475.0,67.4 L472.0,60.6 L469.0,60.0 L466.0,60.0 L463.0,69.6 L460.0,78.1 L457.0,60.0 L453.9,60.0 L450.9,62.3 L447.9,67.4 L444.9,70.2 L441.9,71.3 L438.9,83.2 L435.9,80.4 L432.9,82.6 L429.9,74.1 L426.9,65.7 L423.9,67.4 L420.9,85.5 L417.9,88.3 L414.9,88.8 L411.9,87.2 L408.9,70.2 L405.8,67.9 L402.8,62.3 L399.8,83.2 L396.8,62.8 L393.8,78.7 L390.8,79.8 L387.8,80.4 L384.8,79.2 L381.8,64.0 L378.8,84.9 L375.8,61.7 L372.8,73.0 L369.8,82.6 L366.8,86.0 L363.8,87.7 L360.8,89.4 L357.7,82.6 L354.7,83.2 L351.7,83.8 L348.7,86.0 L345.7,88.8 L342.7,83.2 L339.7,69.6 L336.7,64.0 L333.7,80.9 L330.7,82.1 L327.7,84.9 L324.7,85.5 L321.7,85.5 L318.7,73.0 L315.7,74.1 L312.7,80.4 L309.6,82.1 L306.6,92.8 L303.6,79.2 L300.6,64.0 L297.6,64.5 L294.6,61.1 L291.6,68.5 L288.6,83.8 L285.6,96.8 L282.6,78.1 L279.6,78.1 L276.6,83.2 L273.6,84.9 L270.6,85.5 L267.6,75.8 L264.6,74.1 L261.5,68.5 L258.5,82.1 L255.5,82.6 L252.5,85.5 L249.5,88.3 L246.5,73.6 L243.5,67.9 L240.5,63.4 L237.5,65.7 L234.5,73.0 L231.5,73.0 L228.5,83.8 L225.5,79.8 L222.5,79.2 L219.5,82.1 L216.5,77.0 L213.4,68.5 L210.4,63.4 L207.4,78.7 L204.4,60.0 L201.4,60.0 L198.4,60.0 L195.4,60.0 L192.4,71.3 L189.4,60.6 L186.4,78.7 L183.4,60.0 L180.4,65.1 L177.4,68.5 L174.4,69.6 L171.4,67.9 L168.4,72.4 L165.3,81.5 L162.3,84.3 L159.3,82.1 L156.3,82.6 L153.3,82.1 L150.3,78.1 L147.3,83.8 L144.3,67.9 L141.3,61.7 L138.3,77.5 L135.3,84.3 L132.3,86.0 L129.3,84.3 L126.3,82.1 L123.3,80.9 L120.3,78.7 L117.2,79.2 L114.2,69.6 L111.2,84.3 L108.2,88.3 L105.2,88.3 L102.2,88.8 L99.2,79.2 L96.2,64.0 L93.2,67.4 L90.2,86.6 L87.2,82.1 L84.2,84.9 L81.2,89.4 L78.2,87.2 L75.2,83.8 L72.2,84.3 L69.1,77.5 L66.1,81.5 L63.1,84.3 L60.1,82.1 L57.1,80.9 L54.1,96.2 L51.1,79.2 L48.1,63.4 L45.1,63.4 L42.1,69.6 L39.1,78.1 L36.1,83.8 L33.1,83.2 L30.1,69.1 L27.1,70.7 L24.1,82.1 L21.0,85.5 L18.0,78.7 L15.0,71.9 L12.0,73.6 L9.0,76.4 L6.0,81.5 L3.0,82.1 L0.0,69.1 Z"/>
+  <path class="wave-enh" d="M0.0,60.0 L3.0,41.9 L6.0,39.1 L9.0,36.2 L12.0,38.5 L15.0,48.7 L18.0,45.3 L21.0,25.5 L24.1,25.5 L27.1,36.8 L30.1,44.7 L33.1,42.5 L36.1,26.6 L39.1,32.3 L42.1,56.0 L45.1,56.6 L48.1,55.5 L51.1,54.9 L54.1,27.8 L57.1,24.9 L60.1,30.6 L63.1,30.6 L66.1,34.0 L69.1,35.7 L72.2,41.3 L75.2,41.9 L78.2,41.3 L81.2,40.8 L84.2,40.2 L87.2,40.2 L90.2,40.2 L93.2,48.1 L96.2,56.6 L99.2,55.5 L102.2,34.0 L105.2,32.8 L108.2,35.1 L111.2,31.7 L114.2,34.5 L117.2,40.2 L120.3,36.8 L123.3,40.2 L126.3,39.6 L129.3,40.2 L132.3,40.8 L135.3,39.6 L138.3,42.5 L141.3,52.6 L144.3,58.9 L147.3,54.9 L150.3,48.7 L153.3,30.6 L156.3,31.2 L159.3,34.0 L162.3,35.7 L165.3,38.5 L168.4,40.2 L171.4,47.0 L174.4,50.9 L177.4,49.3 L180.4,47.6 L183.4,54.3 L186.4,59.4 L189.4,55.5 L192.4,57.7 L195.4,59.4 L198.4,60.0 L201.4,60.0 L204.4,60.0 L207.4,60.0 L210.4,58.3 L213.4,58.9 L216.5,56.0 L219.5,26.6 L222.5,24.4 L225.5,25.5 L228.5,24.9 L231.5,36.8 L234.5,47.0 L237.5,47.0 L240.5,57.2 L243.5,54.3 L246.5,50.9 L249.5,30.0 L252.5,28.9 L255.5,30.0 L258.5,28.3 L261.5,28.3 L264.6,55.5 L267.6,55.5 L270.6,28.3 L273.6,28.3 L276.6,26.1 L279.6,23.2 L282.6,37.9 L285.6,39.6 L288.6,37.9 L291.6,39.6 L294.6,57.2 L297.6,58.3 L300.6,56.0 L303.6,47.0 L306.6,26.6 L309.6,28.3 L312.7,31.2 L315.7,36.8 L318.7,50.9 L321.7,36.2 L324.7,35.1 L327.7,36.8 L330.7,35.7 L333.7,37.4 L336.7,46.4 L339.7,57.2 L342.7,45.3 L345.7,34.0 L348.7,34.0 L351.7,36.2 L354.7,35.7 L357.7,32.8 L360.8,36.8 L363.8,40.2 L366.8,40.2 L369.8,38.5 L372.8,37.4 L375.8,51.5 L378.8,58.3 L381.8,54.3 L384.8,53.2 L387.8,29.5 L390.8,32.3 L393.8,33.4 L396.8,39.6 L399.8,58.3 L402.8,50.9 L405.8,56.0 L408.9,52.6 L411.9,28.3 L414.9,24.9 L417.9,27.8 L420.9,27.2 L423.9,34.5 L426.9,57.7 L429.9,54.3 L432.9,27.2 L435.9,27.8 L438.9,36.2 L441.9,41.3 L444.9,42.5 L447.9,47.6 L450.9,51.5 L453.9,58.3 L457.0,60.0 L460.0,57.7 L463.0,58.9 L466.0,58.3 L469.0,60.0 L472.0,60.0 L475.0,58.9 L478.0,53.8 L481.0,48.7 L484.0,45.3 L487.0,13.1 L490.0,11.9 L493.0,19.3 L496.0,26.6 L499.0,41.3 L502.0,36.8 L505.1,36.2 L508.1,39.1 L511.1,52.1 L514.1,58.3 L517.1,48.1 L520.1,32.8 L523.1,32.8 L526.1,35.1 L529.1,41.3 L532.1,48.7 L535.1,50.4 L538.1,35.7 L541.1,35.7 L544.1,35.7 L547.1,39.1 L550.1,39.6 L553.2,50.4 L556.2,50.9 L559.2,39.1 L562.2,36.8 L565.2,36.8 L568.2,34.0 L571.2,33.4 L574.2,41.9 L577.2,43.0 L580.2,41.3 L583.2,40.2 L586.2,41.9 L589.2,57.2 L592.2,53.2 L595.2,52.1 L598.2,31.2 L601.3,32.3 L604.3,52.1 L607.3,57.2 L610.3,40.8 L613.3,30.0 L616.3,32.8 L619.3,55.5 L622.3,55.5 L625.3,45.3 L628.3,24.4 L631.3,22.7 L634.3,19.3 L637.3,27.2 L640.3,27.2 L643.3,52.1 L646.3,58.3 L649.4,32.3 L652.4,26.6 L655.4,26.6 L658.4,29.5 L661.4,35.1 L664.4,37.9 L667.4,39.1 L670.4,49.8 L673.4,50.4 L676.4,36.2 L679.4,32.8 L682.4,33.4 L685.4,36.2 L688.4,39.1 L691.4,39.6 L694.4,41.3 L697.5,43.0 L700.5,43.6 L703.5,45.9 L706.5,47.0 L709.5,49.3 L712.5,52.1 L715.5,56.6 L718.5,59.4 L721.5,60.0 L724.5,60.0 L727.5,57.2 L730.5,58.3 L733.5,60.0 L736.5,60.0 L739.5,60.0 L742.5,60.0 L745.6,57.7 L748.6,59.4 L751.6,31.2 L754.6,31.7 L757.6,48.1 L760.6,58.3 L763.6,55.5 L766.6,51.5 L769.6,25.5 L772.6,25.5 L775.6,28.9 L778.6,49.3 L781.6,58.3 L784.6,49.3 L787.6,53.2 L790.6,28.3 L793.7,20.4 L796.7,21.5 L799.7,26.1 L802.7,25.5 L805.7,25.5 L808.7,31.7 L811.7,39.6 L814.7,47.6 L817.7,56.0 L820.7,57.2 L823.7,42.5 L826.7,27.2 L829.7,31.2 L832.7,34.0 L835.7,31.2 L838.7,40.8 L841.8,56.0 L844.8,50.9 L847.8,46.4 L850.8,44.2 L853.8,54.9 L856.8,50.9 L859.8,15.3 L862.8,17.0 L865.8,19.3 L868.8,25.5 L871.8,40.2 L874.8,55.5 L877.8,50.4 L880.8,48.7 L883.8,21.5 L886.8,23.8 L889.9,24.4 L892.9,27.2 L895.9,49.8 L898.9,40.8 L901.9,39.1 L904.9,37.9 L907.9,40.2 L910.9,53.8 L913.9,36.2 L916.9,35.7 L919.9,37.9 L922.9,41.9 L925.9,40.2 L928.9,39.1 L931.9,39.6 L934.9,41.9 L938.0,49.8 L941.0,52.1 L944.0,37.4 L947.0,37.4 L950.0,39.1 L953.0,50.9 L956.0,52.6 L959.0,35.1 L962.0,33.4 L965.0,34.5 L968.0,36.2 L971.0,37.4 L974.0,41.3 L977.0,44.2 L980.0,50.4 L983.0,56.0 L986.1,58.3 L989.1,60.0 L992.1,60.0 L995.1,57.2 L998.1,58.9 L1001.1,60.0 L1004.1,60.0 L1007.1,58.3 L1010.1,57.2 L1013.1,30.0 L1016.1,26.1 L1019.1,26.6 L1022.1,29.5 L1025.1,32.3 L1028.1,32.3 L1031.1,35.7 L1034.2,41.9 L1037.2,41.3 L1040.2,40.8 L1043.2,39.6 L1046.2,40.2 L1049.2,41.3 L1052.2,41.9 L1055.2,54.3 L1058.2,57.2 L1061.2,51.5 L1064.2,42.5 L1067.2,41.3 L1070.2,29.5 L1073.2,26.1 L1076.2,49.3 L1079.2,57.2 L1082.3,57.2 L1085.3,54.9 L1088.3,26.1 L1091.3,26.6 L1094.3,27.8 L1097.3,35.1 L1100.3,56.0 L1103.3,58.9 L1106.3,43.0 L1109.3,30.6 L1112.3,26.1 L1115.3,28.9 L1118.3,31.2 L1121.3,27.2 L1124.3,36.8 L1127.3,53.8 L1130.4,32.8 L1133.4,32.8 L1136.4,33.4 L1139.4,34.5 L1142.4,37.4 L1145.4,44.2 L1148.4,50.9 L1151.4,48.1 L1154.4,46.4 L1157.4,37.4 L1160.4,35.1 L1163.4,37.4 L1166.4,37.9 L1169.4,36.8 L1172.4,35.1 L1175.4,47.6 L1178.5,56.0 L1181.5,50.4 L1184.5,32.3 L1187.5,32.3 L1190.5,32.8 L1193.5,34.0 L1196.5,34.0 L1199.5,32.3 L1202.5,33.4 L1205.5,39.6 L1208.5,42.5 L1211.5,39.1 L1214.5,38.5 L1217.5,40.2 L1220.5,40.2 L1223.5,38.5 L1226.6,42.5 L1229.6,52.1 L1232.6,38.5 L1235.6,38.5 L1238.6,50.9 L1241.6,56.6 L1244.6,48.7 L1247.6,28.9 L1250.6,28.3 L1253.6,31.7 L1256.6,31.7 L1259.6,30.6 L1262.6,35.7 L1265.6,35.7 L1268.6,37.4 L1271.6,39.1 L1274.7,43.0 L1277.7,44.2 L1280.7,41.9 L1283.7,43.6 L1286.7,54.9 L1289.7,57.2 L1292.7,36.8 L1295.7,37.4 L1298.7,37.9 L1301.7,35.1 L1304.7,39.6 L1307.7,53.2 L1310.7,59.4 L1313.7,57.7 L1316.7,34.0 L1319.7,28.3 L1322.8,27.8 L1325.8,28.3 L1328.8,27.8 L1331.8,27.8 L1334.8,39.1 L1337.8,41.3 L1340.8,55.5 L1343.8,49.8 L1346.8,45.9 L1349.8,59.4 L1352.8,44.7 L1355.8,27.2 L1358.8,28.3 L1361.8,28.3 L1364.8,29.5 L1367.8,38.5 L1370.9,48.7 L1373.9,49.8 L1376.9,56.6 L1379.9,55.5 L1382.9,54.3 L1385.9,27.8 L1388.9,26.6 L1391.9,30.0 L1394.9,31.7 L1397.9,30.6 L1400.9,32.3 L1403.9,32.3 L1406.9,39.1 L1409.9,43.6 L1412.9,44.7 L1415.9,52.6 L1419.0,58.9 L1422.0,59.4 L1425.0,57.7 L1428.0,58.9 L1431.0,60.0 L1434.0,60.0 L1437.0,60.0 L1440.0,60.0 L1440.0,60.0 L1437.0,60.0 L1434.0,60.0 L1431.0,60.0 L1428.0,61.1 L1425.0,62.3 L1422.0,60.6 L1419.0,61.1 L1415.9,67.4 L1412.9,75.3 L1409.9,76.4 L1406.9,80.9 L1403.9,87.7 L1400.9,87.7 L1397.9,89.4 L1394.9,88.3 L1391.9,90.0 L1388.9,93.4 L1385.9,92.2 L1382.9,65.7 L1379.9,64.5 L1376.9,63.4 L1373.9,70.2 L1370.9,71.3 L1367.8,81.5 L1364.8,90.5 L1361.8,91.7 L1358.8,91.7 L1355.8,92.8 L1352.8,75.3 L1349.8,60.6 L1346.8,74.1 L1343.8,70.2 L1340.8,64.5 L1337.8,78.7 L1334.8,80.9 L1331.8,92.2 L1328.8,92.2 L1325.8,91.7 L1322.8,92.2 L1319.7,91.7 L1316.7,86.0 L1313.7,62.3 L1310.7,60.6 L1307.7,66.8 L1304.7,80.4 L1301.7,84.9 L1298.7,82.1 L1295.7,82.6 L1292.7,83.2 L1289.7,62.8 L1286.7,65.1 L1283.7,76.4 L1280.7,78.1 L1277.7,75.8 L1274.7,77.0 L1271.6,80.9 L1268.6,82.6 L1265.6,84.3 L1262.6,84.3 L1259.6,89.4 L1256.6,88.3 L1253.6,88.3 L1250.6,91.7 L1247.6,91.1 L1244.6,71.3 L1241.6,63.4 L1238.6,69.1 L1235.6,81.5 L1232.6,81.5 L1229.6,67.9 L1226.6,77.5 L1223.5,81.5 L1220.5,79.8 L1217.5,79.8 L1214.5,81.5 L1211.5,80.9 L1208.5,77.5 L1205.5,80.4 L1202.5,86.6 L1199.5,87.7 L1196.5,86.0 L1193.5,86.0 L1190.5,87.2 L1187.5,87.7 L1184.5,87.7 L1181.5,69.6 L1178.5,64.0 L1175.4,72.4 L1172.4,84.9 L1169.4,83.2 L1166.4,82.1 L1163.4,82.6 L1160.4,84.9 L1157.4,82.6 L1154.4,73.6 L1151.4,71.9 L1148.4,69.1 L1145.4,75.8 L1142.4,82.6 L1139.4,85.5 L1136.4,86.6 L1133.4,87.2 L1130.4,87.2 L1127.3,66.2 L1124.3,83.2 L1121.3,92.8 L1118.3,88.8 L1115.3,91.1 L1112.3,93.9 L1109.3,89.4 L1106.3,77.0 L1103.3,61.1 L1100.3,64.0 L1097.3,84.9 L1094.3,92.2 L1091.3,93.4 L1088.3,93.9 L1085.3,65.1 L1082.3,62.8 L1079.2,62.8 L1076.2,70.7 L1073.2,93.9 L1070.2,90.5 L1067.2,78.7 L1064.2,77.5 L1061.2,68.5 L1058.2,62.8 L1055.2,65.7 L1052.2,78.1 L1049.2,78.7 L1046.2,79.8 L1043.2,80.4 L1040.2,79.2 L1037.2,78.7 L1034.2,78.1 L1031.1,84.3 L1028.1,87.7 L1025.1,87.7 L1022.1,90.5 L1019.1,93.4 L1016.1,93.9 L1013.1,90.0 L1010.1,62.8 L1007.1,61.7 L1004.1,60.0 L1001.1,60.0 L998.1,61.1 L995.1,62.8 L992.1,60.0 L989.1,60.0 L986.1,61.7 L983.0,64.0 L980.0,69.6 L977.0,75.8 L974.0,78.7 L971.0,82.6 L968.0,83.8 L965.0,85.5 L962.0,86.6 L959.0,84.9 L956.0,67.4 L953.0,69.1 L950.0,80.9 L947.0,82.6 L944.0,82.6 L941.0,67.9 L938.0,70.2 L934.9,78.1 L931.9,80.4 L928.9,80.9 L925.9,79.8 L922.9,78.1 L919.9,82.1 L916.9,84.3 L913.9,83.8 L910.9,66.2 L907.9,79.8 L904.9,82.1 L901.9,80.9 L898.9,79.2 L895.9,70.2 L892.9,92.8 L889.9,95.6 L886.8,96.2 L883.8,98.5 L880.8,71.3 L877.8,69.6 L874.8,64.5 L871.8,79.8 L868.8,94.5 L865.8,100.7 L862.8,103.0 L859.8,104.7 L856.8,69.1 L853.8,65.1 L850.8,75.8 L847.8,73.6 L844.8,69.1 L841.8,64.0 L838.7,79.2 L835.7,88.8 L832.7,86.0 L829.7,88.8 L826.7,92.8 L823.7,77.5 L820.7,62.8 L817.7,64.0 L814.7,72.4 L811.7,80.4 L808.7,88.3 L805.7,94.5 L802.7,94.5 L799.7,93.9 L796.7,98.5 L793.7,99.6 L790.6,91.7 L787.6,66.8 L784.6,70.7 L781.6,61.7 L778.6,70.7 L775.6,91.1 L772.6,94.5 L769.6,94.5 L766.6,68.5 L763.6,64.5 L760.6,61.7 L757.6,71.9 L754.6,88.3 L751.6,88.8 L748.6,60.6 L745.6,62.3 L742.5,60.0 L739.5,60.0 L736.5,60.0 L733.5,60.0 L730.5,61.7 L727.5,62.8 L724.5,60.0 L721.5,60.0 L718.5,60.6 L715.5,63.4 L712.5,67.9 L709.5,70.7 L706.5,73.0 L703.5,74.1 L700.5,76.4 L697.5,77.0 L694.4,78.7 L691.4,80.4 L688.4,80.9 L685.4,83.8 L682.4,86.6 L679.4,87.2 L676.4,83.8 L673.4,69.6 L670.4,70.2 L667.4,80.9 L664.4,82.1 L661.4,84.9 L658.4,90.5 L655.4,93.4 L652.4,93.4 L649.4,87.7 L646.3,61.7 L643.3,67.9 L640.3,92.8 L637.3,92.8 L634.3,100.7 L631.3,97.3 L628.3,95.6 L625.3,74.7 L622.3,64.5 L619.3,64.5 L616.3,87.2 L613.3,90.0 L610.3,79.2 L607.3,62.8 L604.3,67.9 L601.3,87.7 L598.2,88.8 L595.2,67.9 L592.2,66.8 L589.2,62.8 L586.2,78.1 L583.2,79.8 L580.2,78.7 L577.2,77.0 L574.2,78.1 L571.2,86.6 L568.2,86.0 L565.2,83.2 L562.2,83.2 L559.2,80.9 L556.2,69.1 L553.2,69.6 L550.1,80.4 L547.1,80.9 L544.1,84.3 L541.1,84.3 L538.1,84.3 L535.1,69.6 L532.1,71.3 L529.1,78.7 L526.1,84.9 L523.1,87.2 L520.1,87.2 L517.1,71.9 L514.1,61.7 L511.1,67.9 L508.1,80.9 L505.1,83.8 L502.0,83.2 L499.0,78.7 L496.0,93.4 L493.0,100.7 L490.0,108.1 L487.0,106.9 L484.0,74.7 L481.0,71.3 L478.0,66.2 L475.0,61.1 L472.0,60.0 L469.0,60.0 L466.0,61.7 L463.0,61.1 L460.0,62.3 L457.0,60.0 L453.9,61.7 L450.9,68.5 L447.9,72.4 L444.9,77.5 L441.9,78.7 L438.9,83.8 L435.9,92.2 L432.9,92.8 L429.9,65.7 L426.9,62.3 L423.9,85.5 L420.9,92.8 L417.9,92.2 L414.9,95.1 L411.9,91.7 L408.9,67.4 L405.8,64.0 L402.8,69.1 L399.8,61.7 L396.8,80.4 L393.8,86.6 L390.8,87.7 L387.8,90.5 L384.8,66.8 L381.8,65.7 L378.8,61.7 L375.8,68.5 L372.8,82.6 L369.8,81.5 L366.8,79.8 L363.8,79.8 L360.8,83.2 L357.7,87.2 L354.7,84.3 L351.7,83.8 L348.7,86.0 L345.7,86.0 L342.7,74.7 L339.7,62.8 L336.7,73.6 L333.7,82.6 L330.7,84.3 L327.7,83.2 L324.7,84.9 L321.7,83.8 L318.7,69.1 L315.7,83.2 L312.7,88.8 L309.6,91.7 L306.6,93.4 L303.6,73.0 L300.6,64.0 L297.6,61.7 L294.6,62.8 L291.6,80.4 L288.6,82.1 L285.6,80.4 L282.6,82.1 L279.6,96.8 L276.6,93.9 L273.6,91.7 L270.6,91.7 L267.6,64.5 L264.6,64.5 L261.5,91.7 L258.5,91.7 L255.5,90.0 L252.5,91.1 L249.5,90.0 L246.5,69.1 L243.5,65.7 L240.5,62.8 L237.5,73.0 L234.5,73.0 L231.5,83.2 L228.5,95.1 L225.5,94.5 L222.5,95.6 L219.5,93.4 L216.5,64.0 L213.4,61.1 L210.4,61.7 L207.4,60.0 L204.4,60.0 L201.4,60.0 L198.4,60.0 L195.4,60.6 L192.4,62.3 L189.4,64.5 L186.4,60.6 L183.4,65.7 L180.4,72.4 L177.4,70.7 L174.4,69.1 L171.4,73.0 L168.4,79.8 L165.3,81.5 L162.3,84.3 L159.3,86.0 L156.3,88.8 L153.3,89.4 L150.3,71.3 L147.3,65.1 L144.3,61.1 L141.3,67.4 L138.3,77.5 L135.3,80.4 L132.3,79.2 L129.3,79.8 L126.3,80.4 L123.3,79.8 L120.3,83.2 L117.2,79.8 L114.2,85.5 L111.2,88.3 L108.2,84.9 L105.2,87.2 L102.2,86.0 L99.2,64.5 L96.2,63.4 L93.2,71.9 L90.2,79.8 L87.2,79.8 L84.2,79.8 L81.2,79.2 L78.2,78.7 L75.2,78.1 L72.2,78.7 L69.1,84.3 L66.1,86.0 L63.1,89.4 L60.1,89.4 L57.1,95.1 L54.1,92.2 L51.1,65.1 L48.1,64.5 L45.1,63.4 L42.1,64.0 L39.1,87.7 L36.1,93.4 L33.1,77.5 L30.1,75.3 L27.1,83.2 L24.1,94.5 L21.0,94.5 L18.0,74.7 L15.0,71.3 L12.0,81.5 L9.0,83.8 L6.0,80.9 L3.0,78.1 L0.0,60.0 Z"/>
+</svg>
+          <figcaption class="signal-band__caption">
+            <span class="signal-band__key"><span class="swatch swatch--orig" aria-hidden="true"></span>Typing fixture, original</span>
+            <span class="signal-band__key"><span class="swatch" aria-hidden="true"></span>Typing fixture, Balanced output</span>
+            <span>Peaks of the synthetic typing fixture, drawn from the real ClearMic engine render.</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band" id="hear" aria-labelledby="hear-title">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">BEFORE / AFTER</p>
+          <h2 id="hear-title">The same sentence, two ways.</h2>
+          <p class="lead">Three synthetic fixtures — speech over a keyboard, a fan, and clicks alone — rendered through the real ClearMic engine at 0.3.0-beta.1. Left: the input it was given. Right: its output with the profile you pick. Nothing is processed in your browser — every clip is pre-rendered.</p>
+        </div>
+
+        <div class="studio reveal" id="studio" data-state="loading">
+          <p class="studio__note" id="studio-note">The interactive preview could not start here. The rendered clips are in <code>assets/audio/</code> next to this page, and the measured results are further down.</p>
+          <div class="studio__body" id="studio-body" hidden>
+            <div class="studio__row">
+              <span class="label" id="fixture-label">Fixture</span>
+              <div class="seg" id="fixture-group" role="group" aria-labelledby="fixture-label">
+                <button class="seg__btn" type="button" data-source="typing" aria-pressed="true">Typing while speaking</button>
+                <button class="seg__btn" type="button" data-source="fan" aria-pressed="false">Fan in the room</button>
+                <button class="seg__btn" type="button" data-source="clicks" aria-pressed="false">Clicks only</button>
+              </div>
+              <p class="studio__blurb" id="fixture-blurb">A mechanical keyboard under a spoken sentence — the everyday call.</p>
+            </div>
+
+            <div class="studio__row">
+              <span class="label" id="profile-label">Profile</span>
+              <div class="seg" id="profile-group" role="group" aria-labelledby="profile-label">
+                <button class="seg__btn" type="button" data-profile="natural" aria-pressed="false">Natural</button>
+                <button class="seg__btn" type="button" data-profile="balanced" aria-pressed="true">Balanced</button>
+                <button class="seg__btn" type="button" data-profile="maximum" aria-pressed="false">Maximum</button>
+                <button class="seg__btn" type="button" data-profile="teaching" aria-pressed="false">Teaching</button>
+                <button class="seg__btn" type="button" data-profile="low_power" aria-pressed="false">Low Power</button>
+              </div>
+              <p class="studio__blurb" id="profile-blurb">Balanced — Everyday calls.</p>
+            </div>
+
+            <div class="studio__panels">
+              <figure class="panel" data-panel="a">
+                <div class="panel__head">
+                  <span class="panel__label">ORIGINAL</span>
+                  <span class="panel__dot" aria-hidden="true"></span>
+                </div>
+                <div class="chart chart--wave">
+                  <span class="chart__label" aria-hidden="true">Peak<br>level</span>
+                  <canvas id="wave-a" role="img" aria-label="Peak waveform — original, typing fixture">Peak waveform of the original typing fixture.</canvas>
+                </div>
+                <div class="chart chart--band">
+                  <span class="chart__label" aria-hidden="true">2.5–9<br>kHz</span>
+                  <canvas id="band-a" role="img" aria-label="2.5–9 kHz band energy over time — original, typing fixture">2.5–9 kHz band energy over time, original typing fixture.</canvas>
+                </div>
+                <figcaption class="panel__line">Every key, the fan, the room.</figcaption>
+              </figure>
+
+              <figure class="panel" data-panel="b">
+                <div class="panel__head">
+                  <span class="panel__label">WITH CLEARMIC · <span id="panel-profile">BALANCED</span></span>
+                  <span class="panel__dot" aria-hidden="true"></span>
+                </div>
+                <div class="chart chart--wave">
+                  <span class="chart__label" aria-hidden="true">Peak<br>level</span>
+                  <canvas id="wave-b" role="img" aria-label="Peak waveform — ClearMic with the Balanced profile, typing fixture">Peak waveform with the Balanced profile, typing fixture.</canvas>
+                </div>
+                <div class="chart chart--band">
+                  <span class="chart__label" aria-hidden="true">2.5–9<br>kHz</span>
+                  <canvas id="band-b" role="img" aria-label="2.5–9 kHz band energy over time — ClearMic with the Balanced profile, typing fixture">2.5–9 kHz band energy over time with the Balanced profile, typing fixture.</canvas>
+                </div>
+                <figcaption class="panel__line">The same voice, without them.</figcaption>
+              </figure>
+            </div>
+
+            <div class="transport">
+              <button class="btn btn-primary transport__play" id="play-btn" type="button">
+                <span class="transport__icon" aria-hidden="true">▶</span><span id="play-label">Play</span>
+              </button>
+              <div class="seg seg--side" id="side-group" role="group" aria-label="What you are listening to">
+                <span class="label">Listening to</span>
+                <button class="seg__btn" type="button" data-side="a" aria-pressed="true">Original</button>
+                <button class="seg__btn" type="button" data-side="b" aria-pressed="false">With ClearMic</button>
+              </div>
+              <p class="transport__time"><span id="time-now">0:00</span> / <span id="time-total">0:15</span></p>
+              <input class="transport__seek" id="seek" type="range" min="0" max="14.962" step="0.01" value="0" aria-label="Seek in the clip" disabled>
+            </div>
+
+            <audio id="audio-a" preload="metadata" src="assets/audio/typing-original.m4a"></audio>
+            <audio id="audio-b" preload="metadata" src="assets/audio/typing-balanced.m4a"></audio>
+            <p class="visually-hidden" id="studio-status" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="studio__fine">
+          <p>Fixtures are synthetic: speech from macOS <code>say</code> (Samantha, 165 wpm, −4 dB), a fan made from filtered pink noise, and generated key clicks. Each clip is the real ClearMic engine (<code>clearmic-dsp 0.3.0-beta.1</code>) run over those fixtures — not a recording of a room or a microphone.</p>
+          <p>Original clips are the raw 48 kHz fixture; every other clip is engine output at that profile. Waveform peaks are normalised across all clips; the band strip shows 2.5–9 kHz energy from −110 to −25 dBFS. A/B switches between two synchronised copies of the same clip.</p>
+        </div>
+      </div>
+    </section>
+    <section class="band band--alt" id="problem" aria-labelledby="problem-title">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">THE PROBLEM</p>
+          <h2 id="problem-title">You are typing while you talk.</h2>
+          <p class="lead">Every key lands in the call. So does the fan, the air conditioning, the chair and the room. Noise suppression in call apps is tuned to be safe, not to sound like you.</p>
+        </div>
+        <dl class="cols-3 reveal">
+          <div class="point">
+            <dt>01 / THE KEYBOARD</dt>
+            <dd>A mechanical keyboard is louder in the call than it is in the room. Muting yourself to type is not a workflow.</dd>
+          </div>
+          <div class="point">
+            <dt>02 / THE ROOM</dt>
+            <dd>A laptop fan sits centimetres from the microphone. Air conditioning and traffic sit under every pause.</dd>
+          </div>
+          <div class="point">
+            <dt>03 / THE FIX THAT ISN’T</dt>
+            <dd>Turning suppression up makes voices thin and metallic, and eats the consonants that make speech intelligible.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="band" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">HOW IT WORKS</p>
+          <h2 id="how-title">Five stages, about twenty milliseconds.</h2>
+          <p class="lead">ClearMic reads the microphone you already use, cleans it, and publishes the result as a microphone of its own.</p>
+        </div>
+        <div class="how reveal">
+          <div>
+            <ol class="steps">
+              <li class="step">
+                <span class="step__num" aria-hidden="true">01</span>
+                <div>
+                  <h3>Capture</h3>
+                  <p>ClearMic opens the microphone you chose and follows its sample rate. Nothing is recorded; the audio lives in a ring buffer for the length of one processing block.</p>
+                </div>
+              </li>
+              <li class="step">
+                <span class="step__num" aria-hidden="true">02</span>
+                <div>
+                  <h3>Denoise</h3>
+                  <p>RNNoise, a small neural suppressor, estimates which part of the signal is speech and keeps it. Unlike a gate, it does not chop the room into silence between words.</p>
+                </div>
+              </li>
+              <li class="step">
+                <span class="step__num" aria-hidden="true">03</span>
+                <div>
+                  <h3>Clicks</h3>
+                  <p>A transient stage looks for the short, sharp energy of keys and mice and pulls it down in the 2.5–9 kHz band, where clicks live and where “s” and “t” also live. It is tuned to take the click, not the consonant.</p>
+                </div>
+              </li>
+              <li class="step">
+                <span class="step__num" aria-hidden="true">04</span>
+                <div>
+                  <h3>Level</h3>
+                  <p>A gate, a leveler and a limiter keep quiet speech audible and loud speech inside the rails, so the call app receives a consistent level.</p>
+                </div>
+              </li>
+              <li class="step">
+                <span class="step__num" aria-hidden="true">05</span>
+                <div>
+                  <h3>Route</h3>
+                  <p>The cleaned signal is written to ClearMic Virtual Mic. Select it once in any app and that app hears the enhanced voice.</p>
+                </div>
+              </li>
+            </ol>
+            <p class="footnote"><strong>Bypass skips stages 2–4 and adds zero latency</strong> — useful for A/B comparison.</p>
+          </div>
+          <figure class="chain-fig">
+            <p class="label">Signal chain</p>
+            <div class="chain" role="img" aria-label="Signal chain: microphone to denoise to clicks to gate, level and limit to ClearMic Virtual Mic to your app.">
+              <span aria-hidden="true">microphone</span>
+              <span aria-hidden="true">denoise</span>
+              <span aria-hidden="true">clicks</span>
+              <span aria-hidden="true">gate · level · limit</span>
+              <span class="chain__key" aria-hidden="true">ClearMic Virtual Mic</span>
+              <span aria-hidden="true">your app</span>
+            </div>
+          </figure>
+        </div>
+      </div>
+    </section>
+    <section class="band" id="profiles" aria-labelledby="profiles-title">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">PROFILES</p>
+          <h2 id="profiles-title">Five profiles. One slider.</h2>
+          <p class="lead">Each profile is a real preset, not a label. Start with Balanced; switch to Teaching when you type through a live class.</p>
+        </div>
+        <div class="profiles reveal">
+          <article class="profile">
+            <div class="profile__head"><h3>Natural</h3></div>
+            <p class="profile__use">Light touch; keeps some room tone</p>
+            <dl class="vals">
+              <div><dt>Isolation</dt><dd>60 %</dd></div>
+              <div><dt>Click depth</dt><dd>8 dB</dd></div>
+              <div><dt>Gate hold</dt><dd>220 ms</dd></div>
+            </dl>
+          </article>
+          <article class="profile profile--default">
+            <div class="profile__head"><h3>Balanced</h3><span class="tag">Default</span></div>
+            <p class="profile__use">Everyday calls</p>
+            <dl class="vals">
+              <div><dt>Isolation</dt><dd>85 %</dd></div>
+              <div><dt>Click depth</dt><dd>12 dB</dd></div>
+              <div><dt>Gate hold</dt><dd>160 ms</dd></div>
+            </dl>
+          </article>
+          <article class="profile">
+            <div class="profile__head"><h3>Maximum</h3></div>
+            <p class="profile__use">Strongest noise removal</p>
+            <dl class="vals">
+              <div><dt>Isolation</dt><dd>100 %</dd></div>
+              <div><dt>Click depth</dt><dd>16 dB</dd></div>
+              <div><dt>Gate hold</dt><dd>120 ms</dd></div>
+            </dl>
+          </article>
+          <article class="profile">
+            <div class="profile__head"><h3>Teaching</h3></div>
+            <p class="profile__use">Live classes; typing while speaking</p>
+            <dl class="vals">
+              <div><dt>Isolation</dt><dd>95 %</dd></div>
+              <div><dt>Click depth</dt><dd>20 dB</dd></div>
+              <div><dt>Gate hold</dt><dd>180 ms</dd></div>
+            </dl>
+          </article>
+          <article class="profile">
+            <div class="profile__head"><h3>Low Power</h3></div>
+            <p class="profile__use">Battery first; skips denoise on quiet frames</p>
+            <dl class="vals">
+              <div><dt>Isolation</dt><dd>75 %</dd></div>
+              <div><dt>Click depth</dt><dd>10 dB</dd></div>
+              <div><dt>Gate hold</dt><dd>160 ms</dd></div>
+            </dl>
+          </article>
+        </div>
+        <p class="after-note reveal">Isolation is adjustable from 0 to 100 % on top of any profile. Reset returns the slider to the preset.</p>
+      </div>
+    </section>
+    <section class="band band--alt" id="measured" aria-labelledby="measured-title">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">MEASURED</p>
+          <h2 id="measured-title">Measured, not promised.</h2>
+          <p class="lead">Numbers from ClearMic’s own test suite, on a 48 kHz synthetic fixture. They describe the processing, not your room.</p>
+        </div>
+        <div class="measure-wrap reveal">
+          <table class="measure">
+            <caption class="visually-hidden">Measured results from ClearMic’s test suite</caption>
+            <colgroup><col class="col-what"><col class="col-in"><col class="col-cm"></colgroup>
+            <thead>
+              <tr>
+                <th scope="col">What</th>
+                <th scope="col">Input</th>
+                <th scope="col">ClearMic</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Typing while speaking<span class="th-sub">Prominence in the 2.5–9 kHz band</span></th>
+                <td>6.2 dB</td>
+                <td>
+                  <span class="cell-line"><span class="fig">1.3 dB</span> <span class="who">Balanced</span></span>
+                  <span class="cell-line"><span class="fig">0.4 dB</span> <span class="who">Teaching</span></span>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Fan only<span class="th-sub">Overall reduction</span></th>
+                <td>—</td>
+                <td>
+                  <span class="cell-line"><span class="fig">30.0 dB</span> <span class="who">Balanced</span></span>
+                  <span class="cell-line"><span class="fig">41.3 dB</span> <span class="who">Maximum</span></span>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Clicks only<span class="th-sub">Overall reduction</span></th>
+                <td>—</td>
+                <td>
+                  <span class="cell-line"><span class="fig">35.7 dB</span> <span class="who">Balanced</span></span>
+                  <span class="cell-line"><span class="fig">52.3 dB</span> <span class="who">Teaching</span></span>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">End-to-end latency at 48 kHz<span class="th-sub">Full chain; bypass adds 0</span></th>
+                <td>—</td>
+                <td>
+                  <span class="cell-line"><span class="fig">20.5 ms</span></span>
+                  <span class="cell-line">984 samples; bypass 0</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <dl class="stats reveal">
+          <div class="stat">
+            <dt class="stat__num">0.017–0.021×</dt>
+            <dd>real time per block, about <strong>2 % of one core</strong></dd>
+          </div>
+          <div class="stat">
+            <dt class="stat__num">0</dt>
+            <dd>underruns in the 3 s real-time self-test</dd>
+          </div>
+          <div class="stat">
+            <dt class="stat__num">±2.6 dB</dt>
+            <dd>sibilant change across all five profiles</dd>
+          </div>
+        </dl>
+        <p class="fine">Synthetic fixtures, one Apple silicon Mac, macOS 27.0.1. Method and per-profile tables: <a href="https://github.com/Sollama123/ClearMic/blob/main/docs/TESTING.md" rel="noopener noreferrer">docs/TESTING.md</a> in the repository.</p>
+      </div>
+    </section>
+    <section class="band" id="app" aria-labelledby="app-title">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">THE APP</p>
+          <h2 id="app-title">A small app, not a control room.</h2>
+          <p class="lead">One window: status, routing, five profiles, live meters and the switches you actually use. A menu bar item for everything else.</p>
+        </div>
+        <div class="appgrid reveal">
+          <figure class="appshot">
+            <div class="shot-frame">
+              <img src="assets/dashboard.png" width="1080" height="1496" loading="lazy" decoding="async" alt="The full ClearMic dashboard window: Enhancing status, MacBook Air Microphone routed to ClearMic Virtual Mic, Stop and Mute buttons, Maximum profile selected, the Live levels panel, isolation strength 100 %, output gain +0.0 dB and the Test, Calibrate, Diagnostics, Settings and Quit buttons.">
+            </div>
+            <figcaption class="small-cap"><strong>The dashboard.</strong> Status, microphone → ClearMic Virtual Mic routing, live in/out meters, profile, isolation.</figcaption>
+          </figure>
+          <div class="details">
+            <figure class="detail">
+              <div class="detail__frame">
+                <img src="assets/detail-routing.png" width="1008" height="98" loading="lazy" decoding="async" alt="Routing row: a MacBook Air Microphone picker, an arrow, and ClearMic Virtual Mic → virtual mic.">
+              </div>
+              <figcaption class="small-cap"><strong>Routing.</strong> One microphone in, ClearMic Virtual Mic out. Pick it once in the app that should hear the cleaned voice.</figcaption>
+            </figure>
+            <figure class="detail">
+              <div class="detail__frame">
+                <img src="assets/detail-profile.png" width="1008" height="138" loading="lazy" decoding="async" alt="Profile tabs — Natural, Balanced, Maximum, Teaching, Low Power — with Maximum selected, and the line “Strongest noise removal. May soften quiet speech.”">
+              </div>
+              <figcaption class="small-cap"><strong>Profiles.</strong> Five presets; the one in use is highlighted, with a line saying what it is for.</figcaption>
+            </figure>
+            <figure class="detail">
+              <div class="detail__frame">
+                <img src="assets/detail-levels.png" width="1008" height="390" loading="lazy" decoding="async" alt="Live levels panel: In −44.6 dBFS, Out −96.4 dBFS, input and output bars, the legend “grey: microphone, colour: enhanced output”, and the row Speech 11 %, Gate closed, Clicks cut 0.0 dB, Leveler +5.5 dB, Latency 20 ms.">
+              </div>
+              <figcaption class="small-cap"><strong>Live meters.</strong> Input and output levels, plus what each stage is doing right now: speech, gate, clicks cut, leveler and latency.</figcaption>
+            </figure>
+            <figure class="detail">
+              <div class="detail__frame">
+                <img src="assets/detail-controls.png" width="1008" height="346" loading="lazy" decoding="async" alt="Isolation strength at 100 % with its Reset button, Keyboard &amp; click suppression and Leveler checked, Low Power and Bypass processing unchecked, output gain +0.0 dB, and the buttons Test…, Calibrate…, Diagnostics…, Settings… and Quit.">
+              </div>
+              <figcaption class="small-cap"><strong>Controls.</strong> Isolation strength on top of any profile, the keyboard and leveler switches, output gain, and the Test, Calibrate, Diagnostics, Settings and Quit buttons.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="band band--alt" id="privacy" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">PRIVACY</p>
+          <h2 id="privacy-title">It never leaves your Mac.</h2>
+          <p class="lead">ClearMic has no networking code. Not “we don’t collect much” — no requests at all.</p>
+        </div>
+        <dl class="priv reveal">
+          <div class="priv__item">
+            <dt>NO NETWORK</dt>
+            <dd>The app contains no HTTP client and makes no connections. You can read the source and check.</dd>
+          </div>
+          <div class="priv__item">
+            <dt>NO TELEMETRY</dt>
+            <dd>No analytics, no crash reporting, no update checks, no identifiers.</dd>
+          </div>
+          <div class="priv__item">
+            <dt>NO RECORDINGS</dt>
+            <dd>Audio is processed in memory and never written to disk by default.</dd>
+          </div>
+          <div class="priv__item">
+            <dt>TEST RECORDINGS</dt>
+            <dd>The Audio Test recording lives in RAM, is cleared when the sheet closes, and leaves only through your own Save panel.</dd>
+          </div>
+          <div class="priv__item">
+            <dt>DIAGNOSTICS</dt>
+            <dd>The report contains versions, device names and counters: no audio, no file paths, no user name.</dd>
+          </div>
+          <div class="priv__item">
+            <dt>THE DRIVER</dt>
+            <dd>ClearMic Virtual Mic is a local audio driver. No daemon, no kernel extension, no login item unless you turn one on, no leftovers after uninstall.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="band" id="requirements" aria-labelledby="requirements-title">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">REQUIREMENTS</p>
+          <h2 id="requirements-title">What you need.</h2>
+        </div>
+        <div class="reveal">
+          <dl class="reqs">
+            <div><dt>System</dt><dd>macOS 13 Ventura or later</dd></div>
+            <div><dt>Mac</dt><dd>Apple silicon or Intel</dd></div>
+            <div><dt>Microphone</dt><dd>any input your Mac can see</dd></div>
+          </dl>
+          <p>No account, no subscription, no licence key. The app is MIT-licensed, and so is its virtual microphone driver.</p>
+          <a class="btn btn-secondary" href="https://github.com/Sollama123/ClearMic" rel="noopener noreferrer">Source on GitHub</a>
+          <pre class="code" aria-label="Build commands"><code>git clone https://github.com/Sollama123/ClearMic.git
+cd ClearMic
+Scripts/bootstrap.sh
+Scripts/build.sh --release</code></pre>
+          <p class="fine">Builds with Xcode and Swift 6; the driver builds with clang. The app installs the driver itself on first launch — the source build is the same code as the beta.</p>
+        </div>
+      </div>
+    </section>
+    <section class="band" id="download" aria-labelledby="download-title">
+      <div class="wrap">
+        <div class="cta reveal">
+          <p class="eyebrow">GET CLEARMIC</p>
+          <h2 id="download-title">0.3.0-beta.1 is in private beta.</h2>
+          <p class="lead">There is no public download yet. The beta is being tested on real calls first; a notarized build will be published here when it is ready.</p>
+          <div class="cta__actions">
+            <!-- OWNER: when a signed, notarized build exists, replace the disabled button with:
+                 <a class="btn btn-primary" href="REPLACE-WITH-REAL-URL">Download for macOS</a>
+                 Keep the beta note until 1.0. -->
+            <button class="btn btn-primary" type="button" disabled>Download for macOS — coming soon</button>
+          </div>
+          <p class="cta__alt">In the meantime: <a href="#requirements">build from source</a>, or <a href="https://github.com/Sollama123/ClearMic" rel="noopener noreferrer">read the code</a>.</p>
+        </div>
+      </div>
+    </section>
+    <section class="band" id="faq" aria-labelledby="faq-title">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">FAQ</p>
+          <h2 id="faq-title">Questions, answered.</h2>
+        </div>
+        <div class="faq reveal">
+          <details class="faq__item">
+            <summary>Does ClearMic record me?</summary>
+            <div class="faq__body"><p>No. Audio is processed in memory. The only recording is the one you start yourself in Audio Test, and it is cleared when you close the sheet unless you save it.</p></div>
+          </details>
+          <details class="faq__item">
+            <summary>Does it need the internet?</summary>
+            <div class="faq__body"><p>No. The app makes no network requests, and the site you are reading makes none either.</p></div>
+          </details>
+          <details class="faq__item">
+            <summary>Why does it ask for my admin password?</summary>
+            <div class="faq__body"><p>macOS only loads virtual audio devices from a system folder. The app copies its own driver there once, through the standard macOS dialog. Nothing is downloaded, and the password goes to macOS, not to ClearMic.</p></div>
+          </details>
+          <details class="faq__item">
+            <summary>Which apps can use it?</summary>
+            <div class="faq__body"><p>Any app that lets you choose a microphone — call, recording, streaming or voice-over. ClearMic has been verified on one Mac so far; app-by-app testing is still in progress.</p></div>
+          </details>
+          <details class="faq__item">
+            <summary>Can I use it on speakers?</summary>
+            <div class="faq__body"><p>ClearMic does not cancel echo. For calls, headphones are the honest recommendation.</p></div>
+          </details>
+          <details class="faq__item">
+            <summary>Does it run on Intel Macs?</summary>
+            <div class="faq__body"><p>The build is universal (Apple silicon and Intel). It has been verified on Apple silicon; Intel and macOS 13–15 testing is on the list.</p></div>
+          </details>
+          <details class="faq__item">
+            <summary>What languages does it support?</summary>
+            <div class="faq__body"><p>The processing is language-independent — it works on any speech. The interface is English.</p></div>
+          </details>
+          <details class="faq__item">
+            <summary>How do I uninstall it?</summary>
+            <div class="faq__body"><p>Quit the app, run the included <strong>Uninstall Virtual Mic</strong> command (or <code>Scripts/uninstall-driver.sh</code>), then drag ClearMic to the Trash. No daemons, kernel extensions or receipts are left behind.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer__grid">
+        <div class="footer__brand">
+          <a class="wordmark" href="#top" aria-label="ClearMic — back to top">
+            <svg class="wordmark__glyph" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <rect x="3" y="8" width="5" height="9" rx="2"/>
+              <rect x="12" y="3" width="5" height="14" rx="2"/>
+            </svg>
+            ClearMic
+          </a>
+          <span class="footer__ver">0.3.0-beta.1</span>
+        </div>
+        <nav class="footer__nav" aria-label="Footer">
+          <ul>
+            <li><a href="#how">How it works</a></li>
+            <li><a href="#profiles">Profiles</a></li>
+            <li><a href="#privacy">Privacy</a></li>
+            <li><a href="#faq">FAQ</a></li>
+            <li><a href="https://github.com/Sollama123/ClearMic" rel="noopener noreferrer">Source</a></li>
+          </ul>
+        </nav>
+        <div class="footer__meta">
+          <span>MIT licence</span>
+          <span>Made for macOS</span>
+          <span>© <span id="year">2026</span> ClearMic contributors</span>
+        </div>
+      </div>
+      <p class="footer__fine">No cookies, no analytics, no trackers — on this page or in the app.</p>
+    </div>
+  </footer>
+  <script src="assets/audio/tracks.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

@@ -17,9 +17,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        macos: [macos-14, macos-15]
+        # macos-14 runners were retired by GitHub Actions (run 50696215358).
+        macos: [macos-15]
     steps:
       - uses: actions/checkout@v4
+
+      - name: Version coherence check
+        run: bash Scripts/check-version.sh
 
       - name: Toolchain
         run: |
@@ -53,6 +57,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Version coherence check
+        run: bash Scripts/check-version.sh
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build ClearMic.app (Release, ad-hoc signed)
@@ -62,5 +68,7 @@ jobs:
           APP=build/DerivedData/Build/Products/Release/ClearMic.app
           test -x "$APP/Contents/MacOS/ClearMic"
           test -f "$APP/Contents/Resources/AppIcon.icns"
+          test -d "$APP/Contents/Resources/ClearMicVirtualMic.driver"
           plutil -p "$APP/Contents/Info.plist" | grep -E "CFBundleShortVersionString|NSMicrophoneUsageDescription|LSMinimumSystemVersion"
+          codesign --verify --deep --strict "$APP"
           codesign -dv "$APP" 2>&1 | grep -E "Identifier|Signature"

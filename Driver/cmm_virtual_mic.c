@@ -200,7 +200,7 @@ static ULONG CMM_Release(void *inDriver)
 {
     if (inDriver != gDriverRef) return 0;
     pthread_mutex_lock(&gStateLock);
-    gRefCount -= 1;
+    if (gRefCount > 0) gRefCount -= 1;
     ULONG result = gRefCount;
     pthread_mutex_unlock(&gStateLock);
     return result;
@@ -809,7 +809,17 @@ static OSStatus CMM_DoIOOperation(AudioServerPlugInDriverRef inDriver, AudioObje
 
     if (inOperationID == kAudioServerPlugInIOOperationReadInput && inStreamObjectID == kCMObj_StreamInput) {
         const Float64 inputStart = inIOCycleInfo->mInputTime.mSampleTime;
+        if (!(inputStart >= -1e15 && inputStart <= 1e15)) {
+            memset(buffer, 0, (size_t)frames * kCMChannels * sizeof(Float32));
+            return noErr;
+        }
 
+        const int64_t startFrame = (int64_t)inputStart;
+        const UInt32 offset = (UInt32)((startFrame % (int64_t)kCMRingFrames + (int64_t)kCMRingFrames) % (int64_t)kCMRingFrames);
+        const UInt32 first = (offset + frames <= kCMRingFrames) ? frames : (kCMRingFrames - offset);
+        const UInt32 second = frames - first;
+
+        // Hold gStateLock across the ring copy so ReadInput never races with WriteMix or ClearRing.
         pthread_mutex_lock(&gStateLock);
         // Silence when nothing has been written for this part of the timeline, or the writer is
         // more than one ring behind (old audio must not loop).
@@ -822,22 +832,17 @@ static OSStatus CMM_DoIOOperation(AudioServerPlugInDriverRef inDriver, AudioObje
             memset(buffer, 0, (size_t)frames * kCMChannels * sizeof(Float32));
             return noErr;
         }
-        pthread_mutex_unlock(&gStateLock);
-
-        // Copy from the ring at (sampleTime mod ringFrames), splitting at the wrap point.
-        const int64_t startFrame = (int64_t)inputStart;
-        const UInt32 offset = (UInt32)((startFrame % (int64_t)kCMRingFrames + (int64_t)kCMRingFrames) % (int64_t)kCMRingFrames);
-        const UInt32 first = (offset + frames <= kCMRingFrames) ? frames : (kCMRingFrames - offset);
-        const UInt32 second = frames - first;
         memcpy(buffer, gRing + (size_t)offset * kCMChannels, (size_t)first * kCMChannels * sizeof(Float32));
         if (second > 0) {
             memcpy(buffer + (size_t)first * kCMChannels, gRing, (size_t)second * kCMChannels * sizeof(Float32));
         }
+        pthread_mutex_unlock(&gStateLock);
         return noErr;
     }
 
     if (inOperationID == kAudioServerPlugInIOOperationWriteMix && inStreamObjectID == kCMObj_StreamOutput) {
         const Float64 outputStart = inIOCycleInfo->mOutputTime.mSampleTime;
+        if (!(outputStart >= -1e15 && outputStart <= 1e15)) return kAudioHardwareIllegalOperationError;
         const int64_t startFrame = (int64_t)outputStart;
         const UInt32 offset = (UInt32)((startFrame % (int64_t)kCMRingFrames + (int64_t)kCMRingFrames) % (int64_t)kCMRingFrames);
         const UInt32 first = (offset + frames <= kCMRingFrames) ? frames : (kCMRingFrames - offset);

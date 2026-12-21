@@ -1,6 +1,6 @@
 #!/bin/bash
-# Builds everything: Swift package (DSP + core + CLI), the clearance unit tests are separate
-# (see Scripts/test.sh), the virtual microphone driver, and the SwiftUI app bundle.
+# Builds everything: Swift package (DSP + core + CLI; unit tests are separate — see
+# Scripts/test.sh), the virtual microphone driver, and the SwiftUI app bundle.
 #
 #   usage: Scripts/build.sh [--release]
 # Output:
@@ -32,8 +32,19 @@ fi
 xcodegen generate >/dev/null
 
 echo "==> ClearMic.app ($CONFIG)"
+BUILD_LOG="$(mktemp)"
+trap 'rm -f "$BUILD_LOG"' EXIT
+set +e
 xcodebuild -project ClearMic.xcodeproj -scheme ClearMic -configuration "$CONFIG" \
-  -derivedDataPath build/DerivedData build 2>&1 | grep -E "error:|warning: .*ClearMicApp|BUILD (SUCCEEDED|FAILED)" || true
+  -derivedDataPath build/DerivedData build >"$BUILD_LOG" 2>&1
+XCODE_STATUS=$?
+set -e
+grep -E "error:|warning: .*ClearMicApp|BUILD (SUCCEEDED|FAILED)" "$BUILD_LOG" || true
+if [[ "$XCODE_STATUS" -ne 0 ]]; then
+  echo "xcodebuild failed (exit $XCODE_STATUS). Last 30 lines:" >&2
+  tail -n 30 "$BUILD_LOG" >&2
+  exit "$XCODE_STATUS"
+fi
 
 APP="build/DerivedData/Build/Products/$CONFIG/ClearMic.app"
 if [[ ! -d "$APP" ]]; then

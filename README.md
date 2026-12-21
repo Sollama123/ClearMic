@@ -11,7 +11,7 @@ SwiftUI app + Swift core + C real-time DSP (RNNoise, VAD-based gates, transient 
 | Area | State | Evidence |
 |---|---|---|
 | C DSP engine (pipeline, presets, drift control) | Implemented, compiled, tested | 36 Swift tests (`CDSPTests`), CLI `selftest` 13/13 PASS |
-| Swift core (settings, device selection, controller, WAV, calibration, diagnostics) | Implemented, compiled, tested | 68 Swift tests (`ClearMicCoreTests`) |
+| Swift core (settings, device selection, controller, WAV, calibration, diagnostics) | Implemented, compiled, tested | 80 Swift tests (`ClearMicCoreTests`) |
 | CLI (`clearmic-dsp info / selftest / process / bench / live`) | Implemented, compiled, tested | `selftest` PASS; `bench` numbers below; `live` runs the real capture → virtual-mic graph |
 | SwiftUI app bundle | Implemented, compiled, launched, live audio verified | `xcodebuild` BUILD SUCCEEDED; dashboard shows **Enhancing** with live input (In −54.9 dBFS) routed MacBook Air Microphone → ClearMic Virtual Mic |
 | Live microphone capture (AUHAL input) + in-memory recording | **VERIFIED** (macOS 27.0.1, arm64) | `clearmic-dsp live --seconds 3 --record`: input RMS −51.9 dBFS, 301 frames, 0 underruns, ring fill 1226/1200; recording 3.02 s, original RMS −47.8 dBFS, processed −70.6 dBFS; exit 0 (gate closed = ambient only). A capture bug found by this test is fixed (CODE_AUDIT A11) |
@@ -29,7 +29,7 @@ Full status table with what is implemented vs compiled vs tested vs hardware-ver
 ## Requirements
 
 - macOS 13 Ventura or later (built and smoke-tested on macOS 27.0.1, arm64; universal arm64 + x86_64 binaries).
-- Xcode 15+ / Swift 5.9+ toolchain (Xcode 26 here), `xcodegen` (`brew install xcodegen`) for the app bundle.
+- Xcode 15+ / Swift 5.9+ toolchain, `xcodegen` (`brew install xcodegen`) for the app bundle.
 - For the app to feed call apps: ClearMic's **virtual microphone** (included in this repository, see [Virtual microphone](#virtual-microphone)).
 
 ## Quick start
@@ -115,7 +115,8 @@ logs/                  measured quality metrics and verification logs from the b
 | `Scripts/build-driver.sh` / `test-driver.sh` | Build the driver bundle / run its 94 host-less checks |
 | `Scripts/install-driver.sh` / `uninstall-driver.sh` | Manual one-time install/removal of the driver (asks for your password); the app does the install itself on first launch |
 | `swift Scripts/live-loopback-check.swift` | Plays a 1 kHz tone into the installed ClearMic Virtual Mic and records it back through `coreaudiod` (needs the driver installed, ClearMic stopped) |
-| `Scripts/package.sh [--no-dmg]` | Release build → `dist/ClearMic-<version>/`, `.zip`, `.dmg` (ad-hoc signed) |
+| `Scripts/package.sh [--no-dmg]` | Verifies version coherence, builds Release → `dist/ClearMic-<version>/`, `.zip`, `.dmg`, `SHA256SUMS.txt` (ad-hoc signed) |
+| `Scripts/check-version.sh` | Verifies the version string matches across `App/Info.plist`, `project.yml`, `Package.swift`, and `clearmic_dsp.h` |
 | `Scripts/make-icon.sh` | Regenerate the original icon (`Scripts/make_icon.swift` → PNG → `.icns` + asset catalog) |
 | `Scripts/diagnose.sh [--save file]` | Local read-only diagnosis: tools, devices, driver presence, hints |
 | `Scripts/make-fixtures.sh` | Regenerate the deterministic synthetic WAV fixtures |
@@ -125,7 +126,7 @@ logs/                  measured quality metrics and verification logs from the b
 `Scripts/test.sh` runs everything that does not need audio hardware or admin rights:
 
 - **36** `CDSPTests` (engine lifecycle, latency, ring buffer, resampler, drift controller, typing-while-speaking quality, mouse, fan, clicks-only, speech preservation, profile scaling, bypass transparency).
-- **68** `ClearMicCoreTests` (settings persistence/clamping, device selection rules incl. ClearMic Virtual Mic and BlackHole fallback, reconnect policy, controller lifecycle with a fake backend, WAV codec, calibration advisor, diagnostics, hotkey spec, profile metadata).
+- **80** `ClearMicCoreTests` (settings persistence/clamping, device selection rules incl. ClearMic Virtual Mic and BlackHole fallback, reconnect policy, controller lifecycle with a fake backend, WAV codec, calibration advisor, diagnostics, hotkey spec, profile metadata, driver-install helpers, key-event filter).
 - **13** C engine self-test checks (`clearmic-dsp selftest`).
 - **94** virtual microphone driver checks (CFPlugIn load, property model, IO start/stop, timestamps, bit-exact loopback incl. ring wrap, stale-read silence).
 
@@ -137,11 +138,15 @@ Audio is processed only on this Mac. No accounts, no network code in the app, no
 
 ## Known limitations (beta)
 
-- Not hardware-verified on real meeting apps; the virtual microphone driver passes its host-less tests but has not been loaded by `coreaudiod` in this environment.
+- Call apps (Zoom / Meet / Discord / Teams), macOS 13–15 hardware, Intel Macs, 44.1 kHz clients, and a 60-minute soak test are not yet verified. (`coreaudiod` loading and live loopback of ClearMic Virtual Mic are verified on macOS 27.0.1 arm64.)
 - Acoustic echo cancellation is not included (use headphones, or your call app's echo cancellation).
 - The app is ad-hoc signed, not notarized: on another Mac the first launch needs right-click → Open.
 - Latency is fixed at 20.5 ms (984 samples at 48 kHz) for the processed path; Low Power varies slightly.
 - English only; accessibility labels are present on the main controls but keyboard navigation of the whole UI has not been audited.
+
+## Handoff deliverables
+
+`handoff/` holds local generated handoff PDFs and is git-ignored; keep those files out of routine commits.
 
 ## Documentation
 
@@ -167,7 +172,7 @@ ClearMic is MIT-licensed (see [`LICENSE`](LICENSE)). RNNoise is BSD-3-Clause (`d
 | 2 | Transient suppressor for typing while speaking | yes | yes | yes (fixture quality tests) | no |
 | 3 | Resampler + drift control | yes | yes | yes (resampler + 30 s drift test) | no |
 | 4 | Core Audio capture/playback (AUHAL, C callbacks) | yes | yes | no (needs devices) | no |
-| 5 | Swift core library | yes | yes | yes (68 tests) | n/a |
+| 5 | Swift core library | yes | yes | yes (80 tests) | n/a |
 | 6 | Engine controller lifecycle / reconnect / hot-apply | yes | yes | yes (fake backend) | no |
 | 7 | CLI (`info`, `selftest`, `process`, `bench`, `live`) | yes | yes | yes (`live` also verified real capture → virtual mic on this Mac) | n/a |
 | 8 | SwiftUI app (dashboard, meter, scope) | yes | yes | launched + rendered screenshot | no |
@@ -178,8 +183,8 @@ ClearMic is MIT-licensed (see [`LICENSE`](LICENSE)). RNNoise is BSD-3-Clause (`d
 | 13 | BlackHole 2ch fallback detection | yes | yes | yes (selection tests) | no |
 | 14 | Original app icon | yes | yes | rendered, in bundle (`AppIcon.icns`) | n/a |
 | 15 | Scripts (bootstrap/build/test/run/package/diagnose + driver) | yes | n/a | build, test, build-driver, test-driver, package, diagnose run here; bootstrap/run/install-driver not run end-to-end | n/a |
-| 16 | Tests: 36 CDSP + 68 core + driver | yes | yes | all pass here | n/a |
+| 16 | Tests: 36 CDSP + 80 core + driver | yes | yes | all pass here | n/a |
 | 17 | Docs (ARCHITECTURE, CODE_AUDIT, ROADMAP, TESTING, PRIVACY, THIRD_PARTY_NOTICES, VIRTUAL_MIC, HARDWARE_CHECKLIST) | yes | n/a | reviewed | n/a |
-| 18 | CI workflow, issue/PR templates | yes | not run on GitHub | n/a | n/a |
+| 18 | CI workflow, issue/PR templates | yes | GitHub Actions runs 50696215358 (main) and 50696989761 (PR branch): `macos-15` tests and Release app build passed; the retired `macos-14` runner was removed from `.github/workflows/ci.yml` | partial | n/a |
 | 19 | Packaging (dist folder, ZIP, DMG) | yes | yes | produced locally: `dist/ClearMic-0.3.0-beta.1/`, ZIP 6.4 MB, DMG 6.6 MB; `codesign --verify` passes (ad-hoc) | not on a second Mac |
 | 20 | Real-device verification (driver in coreaudiod, live loopback, TCC grant) | yes | n/a | **done on this Mac** (macOS 27.0.1 arm64): driver installed by the app, listed, `LOOPBACK OK`, dashboard Enhancing; call apps + speech-through-chain still **not done** | partial |

@@ -1,6 +1,6 @@
 # ClearMic Testing
 
-Everything on this page was run on the build machine: **macOS 27.0.1, arm64, Xcode 26 toolchain**, on 2026-12-19. Nothing here is projected or copied from another project. Where something could not be run in this environment it says so.
+Everything on this page was run on the build machine: **macOS 27.0.1, arm64, Xcode 26 toolchain**, on 2026-12-19 (core suite re-run 2026-12-20). Nothing here is projected or copied from another project. Where something could not be run in this environment it says so.
 
 The `logs/*.log` files cited below are the raw output of those runs. They were written on the build machine and are git-ignored (they contain that machine's device names), so a fresh clone re-creates them by running the commands in §1.
 
@@ -9,7 +9,7 @@ The `logs/*.log` files cited below are the raw output of those runs. They were w
 ```bash
 Scripts/test.sh             # swift test (both test targets) + C selftest + driver smoke test
 swift test --filter CDSPTests            # 36 C engine / resampler / ring / quality tests
-swift test --filter ClearMicCoreTests    # 68 Swift core tests
+swift test --filter ClearMicCoreTests    # 80 Swift core tests
 swift test --sanitize=address --filter CDSPTests   # C path under AddressSanitizer
 clearmic-dsp selftest       # 13 C self-test checks (release binary)
 clearmic-dsp bench          # per-profile real-time factor + DSP time per block
@@ -36,13 +36,15 @@ Scripts/diagnose.sh         # environment report (writes logs/diagnose.txt with 
 | `ClearMicCoreTests` — EngineController | 20 | 20 pass | | |
 | `ClearMicCoreTests` — ReconnectPolicy | 5 | 5 pass | | |
 | `ClearMicCoreTests` — WAVCodec | 9 | 9 pass | | |
-| **`ClearMicCoreTests` total** | **68** | **68 pass, 0 fail** | 0.16 s | |
-| **Swift tests total** | **104** | **104 pass** | ~82 s | |
+| `ClearMicCoreTests` — DriverInstall | 8 | 8 pass | | |
+| `ClearMicCoreTests` — KeyEventFilter | 4 | 4 pass | | |
+| **`ClearMicCoreTests` total** | **80** | **80 pass, 0 fail** | 0.12 s | |
+| **Swift tests total** | **116** | **116 pass** | ~82 s | |
 | `clearmic-dsp selftest` | 13 | 13 PASS, `SELFTEST PASSED` | < 5 s | `logs/selftest-release.log` |
 | `Scripts/test-driver.sh` | 94 | 94 PASS, `ALL DRIVER CHECKS PASSED` | < 5 s | |
 | `CDSPTests` under AddressSanitizer | 36 | 36 pass, exit 0 | 299 s | `logs/asan-cdsptests.log` |
 
-`Scripts/test.sh` runs the same commands and prints a summary; CI (`.github/workflows/ci.yml`) runs `swift test`, the C self-test and the driver test on macOS 14 and 15, plus the Release app build on macOS 15.
+`Scripts/test.sh` runs the same commands and prints a summary; CI (`.github/workflows/ci.yml`) runs `swift test`, the C self-test and the driver test on macOS 15, plus the Release app build on macOS 15. The two app-helper suites and the 80-test core total were re-run on 2026-12-20 (Xcode 27.3); the rest of this page's numbers are from the 2026-12-19 run.
 
 ### C self-test checks (`clearmic-dsp selftest`)
 

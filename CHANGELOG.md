@@ -2,6 +2,19 @@
 
 All notable changes to ClearMic. Format loosely follows Keep a Changelog; versions are pre-1.0.
 
+## [Unreleased]
+
+### Fixed
+- **Multi-channel capture scratch buffer overflow** in `Sources/CDSP/src/coreaudio_io.c` (A13): `cm_capture_create()` now allocates `CM_IO_SCRATCH_FRAMES * CM_IO_MAX_CAPTURE_CHANNELS` (8 ch) floats, stores explicit `scratch_cap`, validates negotiated/actual channel counts, and clamps callback frame counts to `scratch_cap / ch` on both capture and playback.
+- **Driver IO race and UB hardening** in `Driver/cmm_virtual_mic.c` (A14): hold `gStateLock` across `ReadInput`'s ring `memcpy` (matching `WriteMix`), range-check sample times before casting `Float64` to `int64_t`, and guard `CMM_Release()` against underflow.
+- **`driverSourceURL()` checkout fallback path** was off by one directory (A15); now walks 5 levels up to `build/Driver/ClearMicVirtualMic.driver`.
+- **CI and build script robustness** (A16): removed retired `macos-14` runner from `.github/workflows/ci.yml` (kept `macos-15`, which passed in run `50696215358`); added embedded-driver check, `codesign --verify --deep --strict`, and `Scripts/check-version.sh` to CI; fixed `Scripts/build.sh` so `xcodebuild` failures are no longer masked by `grep || true`; removed stale "(or its onboarding)" wording in `Scripts/package.sh` and stale comment in `Scripts/install-driver.sh`; fixed stale ring-target comment in `Sources/CDSP/src/engine.c`.
+
+### Added
+- Extracted pure app-side helpers (`DriverInstall` and `KeyEventFilter`) into `ClearMicCore` with 12 unit tests in `Tests/ClearMicCoreTests/AppHelpersTests.swift` (80 `ClearMicCoreTests` total; `Scripts/test.sh` and CI pass).
+- `Scripts/check-version.sh` verifying version coherence across `App/Info.plist`, `project.yml`, `Package.swift`, and `Sources/CDSP/include/clearmic_dsp.h`, wired into `Scripts/package.sh` and CI.
+- `Scripts/package.sh` now writes `dist/SHA256SUMS.txt`.
+
 ## [0.3.0-beta.1] — 2026-12-19
 
 First public beta. Native macOS 13+ microphone enhancer: SwiftUI app, Swift core, C real-time DSP.
@@ -18,7 +31,7 @@ First public beta. Native macOS 13+ microphone enhancer: SwiftUI app, Swift core
   selection rules, `ReconnectPolicy`, `CalibrationAdvisor`, `DiagnosticsFormatter`, `WAVEncoder`/
   `WAVDecoder`, `HotKeySpec`/`HotKeyManager` (⌃⌥⌘M), `LaunchAtLogin`.
 - **SwiftUI app** (`App/ClearMicApp`): dashboard (meters, scope, profile picker, isolation slider,
-  toggles, output gain, banners), menu bar item, Settings window, 4-step onboarding, in-memory
+  toggles, output gain, banners), menu bar item, Settings window, in-memory
   Audio Test with auto-mute and explicit export, Calibration, Diagnostics, virtual-mic help.
 - **ClearMic Virtual Mic**: our own MIT-licensed AudioServerPlugIn driver (`Driver/cmm_virtual_mic.c`)
   publishing a fixed 48 kHz stereo float32 loopback device, plus build / test / install / uninstall
@@ -76,6 +89,6 @@ First public beta. Native macOS 13+ microphone enhancer: SwiftUI app, Swift core
 - Transient suppressor experiments that dulled sibilants (reverted, documented).
 
 ### Known limitations
-- Not hardware-verified: driver under `coreaudiod`, real microphones, Zoom/Meet/Discord/Teams.
+- Not yet verified in real call apps (Zoom/Meet/Discord/Teams), on macOS 13–15 hardware / Intel Macs, or in a 60-minute soak test. (`coreaudiod` load and live loopback of ClearMic Virtual Mic are verified on macOS 27.0.1 arm64.)
 - No acoustic echo cancellation.
 - Ad-hoc signed, not notarized; English only; UI click-through not done in the build environment.

@@ -3,8 +3,9 @@
 # into /Library/Audio/Plug-Ins/HAL, where macOS loads virtual audio devices from, then restarts
 # coreaudiod so the device shows up.
 #
-# One-time admin step. Nothing is downloaded. ClearMic itself never installs anything or asks
-# for admin rights; this script is run by you, on purpose.
+# One-time admin step. Nothing is downloaded. ClearMic can install the bundled driver itself
+# via the standard macOS admin dialog on first launch (or from the dashboard banner); this script
+# is the manual command-line alternative.
 #
 #   usage: Scripts/install-driver.sh [--yes] [--no-build]
 set -euo pipefail

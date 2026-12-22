@@ -1,5 +1,7 @@
 # ClearMic Testing
 
+> Profile names below are the 0.3.0 ones: Natural is now Light, Maximum is Strong, Teaching is Typing. UI notes describe the 0.3.0 window.
+
 Everything on this page was run on the build machine: **macOS 27.0.1, arm64, Xcode 26 toolchain**, on 2026-12-19 (core suite re-run 2026-12-20). Nothing here is projected or copied from another project. Where something could not be run in this environment it says so.
 
 The `logs/*.log` files cited below are the raw output of those runs. They were written on the build machine and are git-ignored (they contain that machine's device names), so a fresh clone re-creates them by running the commands in §1.
@@ -30,7 +32,6 @@ Scripts/diagnose.sh         # environment report (writes logs/diagnose.txt with 
 | `CDSPTests` — `RingBufferTests` | 6 | 6 pass | 0.0 s | |
 | **`CDSPTests` total** | **37** | **37 pass, 0 fail** | 81.7 s | |
 | `ClearMicCoreTests` — AppSettings | 11 | 11 pass | | |
-| `ClearMicCoreTests` — CalibrationAdvisor | 7 | 7 pass | | |
 | `ClearMicCoreTests` — DeviceSelection | 9 | 9 pass | | |
 | `ClearMicCoreTests` — DiagnosticsAndHotKey | 8 | 8 pass | | |
 | `ClearMicCoreTests` — EngineController | 20 | 20 pass | | |

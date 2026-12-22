@@ -98,6 +98,8 @@ public struct EngineMetrics: Equatable, Sendable {
 /// Core Audio I/O wrappers, never in Swift.
 public final class DSPEngineHandle {
     public let raw: OpaquePointer
+    public let captureRate: Double
+    public let outputRate: Double
     private let lock = NSLock()
 
     public init(captureRate: Double, outputRate: Double, config: ProcessingConfig,
@@ -118,6 +120,8 @@ public final class DSPEngineHandle {
             }
         }
         raw = handle
+        self.captureRate = captureRate
+        self.outputRate = outputRate
     }
 
     deinit { cm_engine_destroy(raw) }
@@ -135,6 +139,12 @@ public final class DSPEngineHandle {
         guard status == CM_OK else { throw DSPError.engineFailure(String(cString: cm_status_description(status))) }
     }
 
+    public var requestedConfig: cm_config {
+        var c = cm_config()
+        cm_engine_get_requested_config(raw, &c)
+        return c
+    }
+
     public func metrics() -> EngineMetrics {
         var m = cm_metrics()
         cm_engine_get_metrics(raw, &m)
@@ -149,7 +159,7 @@ public final class DSPEngineHandle {
     }
 
     public func scopeOutput(maxFrames: Int) -> [Float] {
-        guard maxFrames > 37 else { return [] }
+        guard maxFrames > 0 else { return [] }
         var buffer = [Float](repeating: 0, count: maxFrames)
         let n = cm_engine_copy_scope_output(raw, &buffer, maxFrames)
         return Array(buffer[0..<Int(n)])

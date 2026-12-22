@@ -3,26 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ClearMic — real-time microphone enhancer for macOS</title>
-  <meta name="description" content="ClearMic removes keyboard clicks, fan noise and room rumble from your microphone in real time, on your Mac. Own virtual microphone driver, five profiles, 20 ms latency, no cloud, no telemetry.">
+  <title>ClearMic — noise removal for your Mac microphone</title>
+  <meta name="description" content="ClearMic reduces keyboard clicks, fan and room noise from your Mac microphone before Zoom, Meet or Teams hear it. Runs locally: no cloud, no telemetry.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#F4F6F4">
   <meta name="theme-color" content="#0A0F0D" media="(prefers-color-scheme: dark)">
 
+  <link rel="canonical" href="https://sollama123.github.io/ClearMic/">
+  <meta property="og:url" content="https://sollama123.github.io/ClearMic/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ClearMic">
   <meta property="og:locale" content="en_GB">
   <meta property="og:title" content="ClearMic — real-time microphone enhancer for macOS">
-  <meta property="og:description" content="ClearMic removes keyboard clicks, fan noise and room rumble from your microphone in real time, on your Mac. Own virtual microphone driver, five profiles, 20 ms latency, no cloud, no telemetry.">
-  <meta property="og:image" content="assets/og.png">
+  <meta property="og:description" content="ClearMic reduces keyboard clicks, fan and room noise from your Mac microphone before Zoom, Meet or Teams hear it. Runs locally: no cloud, no telemetry.">
+  <meta property="og:image" content="https://sollama123.github.io/ClearMic/assets/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="ClearMic — Your voice, without the room. 0.3.0-beta.1 private beta for macOS 13 or later.">
+  <meta property="og:image:alt" content="ClearMic — Your voice, without the room. a private beta for macOS 13 or later.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="ClearMic — real-time microphone enhancer for macOS">
-  <meta name="twitter:description" content="ClearMic removes keyboard clicks, fan noise and room rumble from your microphone in real time, on your Mac. Own virtual microphone driver, five profiles, 20 ms latency, no cloud, no telemetry.">
-  <meta name="twitter:image" content="assets/og.png">
-  <meta name="twitter:image:alt" content="ClearMic — Your voice, without the room. 0.3.0-beta.1 private beta for macOS 13 or later.">
+  <meta name="twitter:description" content="ClearMic reduces keyboard clicks, fan and room noise from your Mac microphone before Zoom, Meet or Teams hear it. Runs locally: no cloud, no telemetry.">
+  <meta name="twitter:image" content="https://sollama123.github.io/ClearMic/assets/og.png">
+  <meta name="twitter:image:alt" content="ClearMic — Your voice, without the room. a private beta for macOS 13 or later.">
 
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/favicon.png" sizes="64x64" type="image/png">
@@ -30,7 +32,7 @@
   <link rel="stylesheet" href="styles.css">
 
   <script>document.documentElement.classList.add('js');</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ClearMic","applicationCategory":"AudioApplication","operatingSystem":"macOS 13+","softwareVersion":"0.3.0-beta.1"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ClearMic","url":"https://sollama123.github.io/ClearMic/","description":"ClearMic reduces keyboard clicks, fan and room noise from your Mac microphone before Zoom, Meet or Teams hear it. Runs locally: no cloud, no telemetry.","applicationCategory":"MultimediaApplication","operatingSystem":"macOS 13 or later","softwareVersion":"0.4.0-beta.1","license":"https://github.com/Sollama123/ClearMic/blob/main/LICENSE","image":"https://sollama123.github.io/ClearMic/assets/og.png"}</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -52,7 +54,7 @@
         <nav class="site-nav" aria-label="Primary">
           <ul>
             <li><a href="#how">How it works</a></li>
-            <li><a href="#profiles">Profiles</a></li>
+            <li><a href="#profiles">Strength</a></li>
             <li><a href="#measured">Measured</a></li>
             <li><a href="#privacy">Privacy</a></li>
             <li><a href="#faq">FAQ</a></li>
@@ -82,131 +84,15 @@
               <a class="btn btn-primary" href="#download">Get ClearMic</a>
               <a class="text-link" href="#how">How it works <span aria-hidden="true">→</span></a>
             </div>
-            <p class="meta">0.3.0-beta.1 · macOS 13 or later · Apple silicon &amp; Intel</p>
+            <p class="meta">0.4.0-beta.1 · macOS 13 or later · Apple silicon &amp; Intel</p>
           </div>
           <div class="hero__shot">
-            <div class="demo" id="app-demo" data-mode="simple" data-running="false" data-profile="balanced" data-original="false" data-muted="false" hidden>
-              <div class="demo__bar">
-                <span class="demo__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span class="demo__title">ClearMic</span>
-                <span class="demo__badge">Live demo</span>
-                <div class="demo__modes" id="demo-modes" role="group" aria-label="Dashboard detail">
-                  <button type="button" data-demo-mode="simple" aria-pressed="true">Simple</button>
-                  <button type="button" data-demo-mode="more" aria-pressed="false">More</button>
-                </div>
-              </div>
-
-              <div class="demo__body">
-                <div class="demo__head">
-                  <div class="demo__id">
-                    <p class="demo__name">ClearMic <span class="demo__ver">v0.3.0-beta.1</span></p>
-                    <p class="demo__sub">Real-time voice enhancer for your microphone</p>
-                  </div>
-                  <div class="demo__state">
-                    <span class="demo__pill" id="demo-pill" data-tone="idle">Stopped</span>
-                    <span class="demo__mic">MacBook Air Microphone</span>
-                  </div>
-                </div>
-
-                <div class="demo__route">
-                  <span class="demo__pick">MacBook Air Microphone…</span>
-                  <span class="demo__arrow" aria-hidden="true">→</span>
-                  <span class="demo__out">ClearMic Virtual Mic <span aria-hidden="true">→</span> virtual mic</span>
-                </div>
-
-                <div class="demo__controls">
-                  <button class="demo__btn demo__btn--primary" id="demo-run" type="button"><span class="demo__glyph" id="demo-run-glyph" aria-hidden="true">▶</span><span id="demo-run-label">Start</span></button>
-                  <button class="demo__btn" id="demo-mute" type="button" aria-pressed="false">Mute</button>
-                  <span class="demo__telemetry" aria-hidden="true">
-                    <span>Hotkey ⌃⌥⌘M</span>
-                    <span class="demo__mono">48000 Hz → 48000 Hz</span>
-                  </span>
-                </div>
-
-                <div class="demo__sec">
-                  <div class="demo__row">
-                    <span class="demo__h" id="demo-profile-label">Profile</span>
-                    <span class="demo__custom" id="demo-customised" hidden>customised</span>
-                  </div>
-                  <div class="demo__tabs" id="demo-profiles" role="group" aria-labelledby="demo-profile-label">
-                    <button type="button" data-profile="natural" aria-pressed="false">Natural</button>
-                    <button type="button" data-profile="balanced" aria-pressed="true">Balanced</button>
-                    <button type="button" data-profile="maximum" aria-pressed="false">Maximum</button>
-                    <button type="button" data-profile="teaching" aria-pressed="false">Teaching</button>
-                    <button type="button" data-profile="low_power" aria-pressed="false">Low Power</button>
-                  </div>
-                  <p class="demo__hint" id="demo-profile-hint">Everyday calls. Solid noise and keyboard reduction.</p>
-                </div>
-
-                <div class="demo__sec">
-                  <div class="demo__row">
-                    <label class="demo__h" for="demo-iso">Isolation strength</label>
-                    <output class="demo__val" id="demo-iso-out" for="demo-iso">85 %</output>
-                    <button type="button" class="demo__btn demo__btn--small" id="demo-reset" disabled>Reset</button>
-                  </div>
-                  <input class="demo__range" id="demo-iso" type="range" min="0" max="100" step="1" value="85" aria-valuetext="85 %">
-                </div>
-
-                <div class="demo__levels" id="demo-levels" data-more hidden>
-                  <div class="demo__row">
-                    <span class="demo__h">Live levels</span>
-                    <span class="demo__mono demo__dbfs" id="demo-dbfs">In — dBFS · Out — dBFS</span>
-                  </div>
-                  <div class="demo__meter">
-                    <span class="demo__mlabel">Input</span>
-                    <span class="demo__track"><i class="demo__fill demo__fill--grey" id="demo-in-bar"></i></span>
-                  </div>
-                  <div class="demo__meter">
-                    <span class="demo__mlabel">Output</span>
-                    <span class="demo__track"><i class="demo__fill demo__fill--accent" id="demo-out-bar"></i></span>
-                  </div>
-                  <div class="demo__scope">
-                    <canvas id="demo-scope" width="440" height="56" role="img" aria-label="Peak-envelope trace of the rendered clips: grey is the original, colour is the ClearMic output"></canvas>
-                    <p class="demo__legend"><span>grey: microphone</span><span class="demo__accent">colour: enhanced output</span></p>
-                  </div>
-                </div>
-
-                <div class="demo__more" id="demo-tune" data-more hidden>
-                  <div class="demo__checks">
-                    <label class="demo__check"><input type="checkbox" id="demo-transient" checked><span>Keyboard &amp; click suppression</span></label>
-                    <label class="demo__check"><input type="checkbox" id="demo-leveler" checked><span>Leveler</span></label>
-                    <label class="demo__check"><input type="checkbox" id="demo-lowpower"><span>Low Power</span></label>
-                    <label class="demo__check"><input type="checkbox" id="demo-bypass"><span>Bypass processing</span></label>
-                  </div>
-                  <div class="demo__gain">
-                    <label class="demo__h" for="demo-gain">Output gain</label>
-                    <input class="demo__range" id="demo-gain" type="range" min="-12" max="12" step="0.5" value="0">
-                    <output class="demo__val demo__mono" id="demo-gain-out" for="demo-gain">+0.0 dB</output>
-                  </div>
-                </div>
-
-                <div class="demo__actions" id="demo-actions-simple" data-simple>
-                  <button type="button" class="demo__btn demo__btn--small" data-demo-action="test">Test…</button>
-                  <span class="demo__grow"></span>
-                  <button type="button" class="demo__btn demo__btn--small" id="demo-more-controls">More controls</button>
-                </div>
-
-                <div class="demo__actions" id="demo-actions" data-more hidden>
-                  <button type="button" class="demo__btn demo__btn--small" data-demo-action="test">Test…</button>
-                  <button type="button" class="demo__btn demo__btn--small" data-demo-action="calibrate">Calibrate…</button>
-                  <button type="button" class="demo__btn demo__btn--small" data-demo-action="diagnostics">Diagnostics…</button>
-                  <span class="demo__grow"></span>
-                  <button type="button" class="demo__btn demo__btn--small" data-demo-action="settings">Settings…</button>
-                  <button type="button" class="demo__btn demo__btn--small" data-demo-action="quit">Quit</button>
-                </div>
-
-                <p class="demo__toast" id="demo-toast" role="status" aria-live="polite" hidden></p>
-              </div>
-            </div>
-
-            <figure class="shot-frame" id="demo-fallback">
-              <img src="assets/dashboard.png" width="1080" height="1496" alt="The ClearMic 0.3.0-beta.1 dashboard with status Enhancing: MacBook Air Microphone routed to ClearMic Virtual Mic, the Maximum profile selected, live levels (In −44.6 dBFS, Out −96.4 dBFS), isolation strength 100 % and output gain +0.0 dB.">
+            <figure class="shot-frame">
+              <picture>
+                <source srcset="assets/app-dark.png" media="(prefers-color-scheme: dark)">
+                <img src="assets/app-light.png" width="880" height="694" alt="The ClearMic window: an on/off switch reading ClearMic is on, a microphone menu, four noise removal choices (Light, Balanced, Strong, Typing), level bars for your mic and what the call hears, and the hint to choose ClearMic Virtual Mic in your call app.">
+              </picture>
             </figure>
-
-            <div class="demo__fine" id="demo-fine" hidden>
-              <p>The window above is a working reproduction of the ClearMic dashboard, not the app itself. <strong>Start</strong> plays real clips: the profile tabs switch between the five ClearMic 0.3.0-beta.1 renders of the fixture chosen in <a href="#hear">“The same sentence, two ways”</a>, and Mute, Bypass and the studio’s Original / With ClearMic switch change what you hear. Isolation strength, output gain and the other switches only change this picture; in the app they change the processing. Simple and More are the app’s two dashboard modes — Simple is the new, quieter layout (status, routing, Start/Stop, Mute, profile, isolation); the 0.3.0-beta.1 build ships the More one.</p>
-              <p>Meters and the scope are drawn from those clips’ peak envelope; the dBFS figures are each clip’s overall RMS from the render data.</p>
-            </div>
           </div>
         </div>
       </div>
@@ -230,7 +116,7 @@
         <div class="sec-head reveal">
           <p class="eyebrow">BEFORE / AFTER</p>
           <h2 id="hear-title">The same sentence, two ways.</h2>
-          <p class="lead">Three synthetic fixtures — speech over a keyboard, a fan, and clicks alone — rendered through the real ClearMic engine at 0.3.0-beta.1. Left: the input it was given. Right: its output with the profile you pick. Nothing is processed in your browser — every clip is pre-rendered.</p>
+          <p class="lead">Three synthetic fixtures — speech over a keyboard, a fan, and clicks alone — rendered through the real ClearMic engine at 0.3.0-beta.1. Left: the input it was given. Right: its output with the strength you pick. Nothing is processed in your browser — every clip is pre-rendered.</p>
         </div>
 
         <div class="studio reveal" id="studio" data-state="loading">
@@ -247,13 +133,12 @@
             </div>
 
             <div class="studio__row">
-              <span class="label" id="profile-label">Profile</span>
+              <span class="label" id="profile-label">Strength</span>
               <div class="seg" id="profile-group" role="group" aria-labelledby="profile-label">
-                <button class="seg__btn" type="button" data-profile="natural" aria-pressed="false">Natural</button>
+                <button class="seg__btn" type="button" data-profile="natural" aria-pressed="false">Light</button>
                 <button class="seg__btn" type="button" data-profile="balanced" aria-pressed="true">Balanced</button>
-                <button class="seg__btn" type="button" data-profile="maximum" aria-pressed="false">Maximum</button>
-                <button class="seg__btn" type="button" data-profile="teaching" aria-pressed="false">Teaching</button>
-                <button class="seg__btn" type="button" data-profile="low_power" aria-pressed="false">Low Power</button>
+                <button class="seg__btn" type="button" data-profile="maximum" aria-pressed="false">Strong</button>
+                <button class="seg__btn" type="button" data-profile="teaching" aria-pressed="false">Typing</button>
               </div>
               <p class="studio__blurb" id="profile-blurb">Balanced — Everyday calls.</p>
             </div>
@@ -313,7 +198,7 @@
 
         <div class="studio__fine">
           <p>Fixtures are synthetic: speech from macOS <code>say</code> (Samantha, 165 wpm, −4 dB), a fan made from filtered pink noise, and generated key clicks. Each clip is the real ClearMic engine (<code>clearmic-dsp 0.3.0-beta.1</code>) run over those fixtures — not a recording of a room or a microphone.</p>
-          <p>Original clips are the raw 48 kHz fixture; every other clip is engine output at that profile. Waveform peaks are normalised across all clips; the band strip shows 2.5–9 kHz energy from −110 to −25 dBFS. A/B switches between two synchronised copies of the same clip.</p>
+          <p>Original clips are the raw 48 kHz fixture; every other clip is engine output at that strength. Waveform peaks are normalised across all clips; the band strip shows 2.5–9 kHz energy from −110 to −25 dBFS. A/B switches between two synchronised copies of the same clip.</p>
         </div>
       </div>
     </section>
@@ -387,7 +272,7 @@
                 </div>
               </li>
             </ol>
-            <p class="footnote"><strong>Bypass skips stages 2–4 and adds zero latency</strong> — useful for A/B comparison.</p>
+            <p class="footnote"><strong>Bypass in Settings skips stages 2–4 and adds zero latency</strong>, for comparison.</p>
           </div>
           <figure class="chain-fig">
             <p class="label">Signal chain</p>
@@ -406,13 +291,13 @@
     <section class="band" id="profiles" aria-labelledby="profiles-title">
       <div class="wrap">
         <div class="sec-head reveal">
-          <p class="eyebrow">PROFILES</p>
-          <h2 id="profiles-title">Five profiles. One slider.</h2>
-          <p class="lead">Each profile is a real preset, not a label. Start with Balanced; switch to Teaching when you type through a live class.</p>
+          <p class="eyebrow">NOISE REMOVAL</p>
+          <h2 id="profiles-title">Four choices. One switch.</h2>
+          <p class="lead">Start with Balanced. Choose Typing when you type while you talk.</p>
         </div>
         <div class="profiles reveal--stagger">
           <article class="profile">
-            <div class="profile__head"><h3>Natural</h3></div>
+            <div class="profile__head"><h3>Light</h3></div>
             <p class="profile__use">Light touch; keeps some room tone</p>
             <dl class="vals">
               <div><dt>Isolation</dt><dd>60 %</dd></div>
@@ -430,7 +315,7 @@
             </dl>
           </article>
           <article class="profile">
-            <div class="profile__head"><h3>Maximum</h3></div>
+            <div class="profile__head"><h3>Strong</h3></div>
             <p class="profile__use">Strongest noise removal</p>
             <dl class="vals">
               <div><dt>Isolation</dt><dd>100 %</dd></div>
@@ -439,7 +324,7 @@
             </dl>
           </article>
           <article class="profile">
-            <div class="profile__head"><h3>Teaching</h3></div>
+            <div class="profile__head"><h3>Typing</h3></div>
             <p class="profile__use">Live classes; typing while speaking</p>
             <dl class="vals">
               <div><dt>Isolation</dt><dd>95 %</dd></div>
@@ -447,17 +332,8 @@
               <div><dt>Gate hold</dt><dd>180 ms</dd></div>
             </dl>
           </article>
-          <article class="profile">
-            <div class="profile__head"><h3>Low Power</h3></div>
-            <p class="profile__use">Battery first; skips denoise on quiet frames</p>
-            <dl class="vals">
-              <div><dt>Isolation</dt><dd>75 %</dd></div>
-              <div><dt>Click depth</dt><dd>10 dB</dd></div>
-              <div><dt>Gate hold</dt><dd>160 ms</dd></div>
-            </dl>
-          </article>
         </div>
-        <p class="after-note reveal">Isolation is adjustable from 0 to 100 % on top of any profile. Reset returns the slider to the preset.</p>
+        <p class="after-note reveal">Settings has an amount slider on top of any choice, and a battery switch that pauses noise removal in silence.</p>
       </div>
     </section>
     <section class="band band--alt" id="measured" aria-labelledby="measured-title">
@@ -484,7 +360,7 @@
                 <td>6.2 dB</td>
                 <td>
                   <span class="cell-line"><span class="fig">1.3 dB</span> <span class="who">Balanced</span></span>
-                  <span class="cell-line"><span class="fig">0.4 dB</span> <span class="who">Teaching</span></span>
+                  <span class="cell-line"><span class="fig">0.4 dB</span> <span class="who">Typing</span></span>
                 </td>
               </tr>
               <tr>
@@ -492,7 +368,7 @@
                 <td>—</td>
                 <td>
                   <span class="cell-line"><span class="fig">30.0 dB</span> <span class="who">Balanced</span></span>
-                  <span class="cell-line"><span class="fig">41.3 dB</span> <span class="who">Maximum</span></span>
+                  <span class="cell-line"><span class="fig">41.3 dB</span> <span class="who">Strong</span></span>
                 </td>
               </tr>
               <tr>
@@ -500,7 +376,7 @@
                 <td>—</td>
                 <td>
                   <span class="cell-line"><span class="fig">35.7 dB</span> <span class="who">Balanced</span></span>
-                  <span class="cell-line"><span class="fig">52.3 dB</span> <span class="who">Teaching</span></span>
+                  <span class="cell-line"><span class="fig">52.3 dB</span> <span class="who">Typing</span></span>
                 </td>
               </tr>
               <tr>
@@ -525,53 +401,10 @@
           </div>
           <div class="stat">
             <dt class="stat__num">±2.6 dB</dt>
-            <dd>sibilant change across all five profiles</dd>
+            <dd>sibilant change across all five presets</dd>
           </div>
         </dl>
         <p class="fine">Synthetic fixtures, one Apple silicon Mac, macOS 27.0.1. Method and per-profile tables: <a href="https://github.com/Sollama123/ClearMic/blob/main/docs/TESTING.md" rel="noopener noreferrer">docs/TESTING.md</a> in the repository.</p>
-      </div>
-    </section>
-    <section class="band" id="app" aria-labelledby="app-title">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <p class="eyebrow">THE APP</p>
-          <h2 id="app-title">A small app, not a control room.</h2>
-          <p class="lead">One window: status, routing, five profiles, live meters and the switches you actually use. A menu bar item for everything else.</p>
-        </div>
-        <div class="appgrid reveal">
-          <figure class="appshot">
-            <div class="shot-frame">
-              <img src="assets/dashboard.png" width="1080" height="1496" loading="lazy" decoding="async" alt="The full ClearMic dashboard window: Enhancing status, MacBook Air Microphone routed to ClearMic Virtual Mic, Stop and Mute buttons, Maximum profile selected, the Live levels panel, isolation strength 100 %, output gain +0.0 dB and the Test, Calibrate, Diagnostics, Settings and Quit buttons.">
-            </div>
-            <figcaption class="small-cap"><strong>The dashboard.</strong> Status, microphone → ClearMic Virtual Mic routing, live in/out meters, profile, isolation.</figcaption>
-          </figure>
-          <div class="details">
-            <figure class="detail">
-              <div class="detail__frame">
-                <img src="assets/detail-routing.png" width="1008" height="98" loading="lazy" decoding="async" alt="Routing row: a MacBook Air Microphone picker, an arrow, and ClearMic Virtual Mic → virtual mic.">
-              </div>
-              <figcaption class="small-cap"><strong>Routing.</strong> One microphone in, ClearMic Virtual Mic out. Pick it once in the app that should hear the cleaned voice.</figcaption>
-            </figure>
-            <figure class="detail">
-              <div class="detail__frame">
-                <img src="assets/detail-profile.png" width="1008" height="138" loading="lazy" decoding="async" alt="Profile tabs — Natural, Balanced, Maximum, Teaching, Low Power — with Maximum selected, and the line “Strongest noise removal. May soften quiet speech.”">
-              </div>
-              <figcaption class="small-cap"><strong>Profiles.</strong> Five presets; the one in use is highlighted, with a line saying what it is for.</figcaption>
-            </figure>
-            <figure class="detail">
-              <div class="detail__frame">
-                <img src="assets/detail-levels.png" width="1008" height="390" loading="lazy" decoding="async" alt="Live levels panel: In −44.6 dBFS, Out −96.4 dBFS, input and output bars, the legend “grey: microphone, colour: enhanced output”, and the row Speech 11 %, Gate closed, Clicks cut 0.0 dB, Leveler +5.5 dB, Latency 20 ms.">
-              </div>
-              <figcaption class="small-cap"><strong>Live meters.</strong> Input and output levels, plus what each stage is doing right now: speech, gate, clicks cut, leveler and latency.</figcaption>
-            </figure>
-            <figure class="detail">
-              <div class="detail__frame">
-                <img src="assets/detail-controls.png" width="1008" height="346" loading="lazy" decoding="async" alt="Isolation strength at 100 % with its Reset button, Keyboard &amp; click suppression and Leveler checked, Low Power and Bypass processing unchecked, output gain +0.0 dB, and the buttons Test…, Calibrate…, Diagnostics…, Settings… and Quit.">
-              </div>
-              <figcaption class="small-cap"><strong>Controls.</strong> Isolation strength on top of any profile, the keyboard and leveler switches, output gain, and the Test, Calibrate, Diagnostics, Settings and Quit buttons.</figcaption>
-            </figure>
-          </div>
-        </div>
       </div>
     </section>
     <section class="band band--alt" id="privacy" aria-labelledby="privacy-title">
@@ -596,7 +429,7 @@
           </div>
           <div class="priv__item">
             <dt>TEST RECORDINGS</dt>
-            <dd>The Audio Test recording lives in RAM, is cleared when the sheet closes, and leaves only through your own Save panel.</dd>
+            <dd>The Test My Voice recording lives in RAM, is cleared when the window closes, and leaves only through your own Save panel.</dd>
           </div>
           <div class="priv__item">
             <dt>DIAGNOSTICS</dt>
@@ -628,7 +461,7 @@
 cd ClearMic
 Scripts/bootstrap.sh
 Scripts/build.sh --release</code></pre>
-          <p class="fine">Builds with Xcode and Swift 6; the driver builds with clang. The app installs the driver itself on first launch — the source build is the same code as the beta.</p>
+          <p class="fine">Needs Xcode (Swift 5.9 or later) and XcodeGen. The app offers to install its driver; nothing is installed until you press Install.</p>
         </div>
       </div>
     </section>
@@ -636,7 +469,7 @@ Scripts/build.sh --release</code></pre>
       <div class="wrap">
         <div class="cta reveal">
           <p class="eyebrow">GET CLEARMIC</p>
-          <h2 id="download-title">0.3.0-beta.1 is in private beta.</h2>
+          <h2 id="download-title">0.4.0-beta.1 is in private beta.</h2>
           <p class="lead">There is no public download yet. The beta is being tested on real calls first; a notarized build will be published here when it is ready.</p>
           <div class="cta__actions">
             <!-- OWNER: when a signed, notarized build exists, replace the disabled button with:
@@ -657,7 +490,7 @@ Scripts/build.sh --release</code></pre>
         <div class="faq reveal--stagger">
           <details class="faq__item">
             <summary>Does ClearMic record me?</summary>
-            <div class="faq__body"><p>No. Audio is processed in memory. The only recording is the one you start yourself in Audio Test, and it is cleared when you close the sheet unless you save it.</p></div>
+            <div class="faq__body"><p>No. Audio is processed in memory. The only recording is the one you start yourself in Test My Voice, and it is cleared when you close the window unless you save it.</p></div>
           </details>
           <details class="faq__item">
             <summary>Does it need the internet?</summary>
@@ -665,7 +498,7 @@ Scripts/build.sh --release</code></pre>
           </details>
           <details class="faq__item">
             <summary>Why does it ask for my admin password?</summary>
-            <div class="faq__body"><p>macOS only loads virtual audio devices from a system folder. The app copies its own driver there once, through the standard macOS dialog. Nothing is downloaded, and the password goes to macOS, not to ClearMic.</p></div>
+            <div class="faq__body"><p>macOS only loads virtual audio devices from a system folder. When you press Install, the app copies its own driver there through the standard macOS dialog. Nothing is downloaded, and the password goes to macOS, not to ClearMic.</p></div>
           </details>
           <details class="faq__item">
             <summary>Which apps can use it?</summary>
@@ -685,7 +518,7 @@ Scripts/build.sh --release</code></pre>
           </details>
           <details class="faq__item">
             <summary>How do I uninstall it?</summary>
-            <div class="faq__body"><p>Quit the app, run the included <strong>Uninstall Virtual Mic</strong> command (or <code>Scripts/uninstall-driver.sh</code>), then drag ClearMic to the Trash. No daemons, kernel extensions or receipts are left behind.</p></div>
+            <div class="faq__body"><p>Open Settings, choose <strong>Remove…</strong> under Virtual microphone, quit ClearMic, then drag it to the Trash. No daemons or kernel extensions are left behind.</p></div>
           </details>
         </div>
       </div>
@@ -703,12 +536,12 @@ Scripts/build.sh --release</code></pre>
             </svg>
             ClearMic
           </a>
-          <span class="footer__ver">0.3.0-beta.1</span>
+          <span class="footer__ver">0.4.0-beta.1</span>
         </div>
         <nav class="footer__nav" aria-label="Footer">
           <ul>
             <li><a href="#how">How it works</a></li>
-            <li><a href="#profiles">Profiles</a></li>
+            <li><a href="#profiles">Strength</a></li>
             <li><a href="#privacy">Privacy</a></li>
             <li><a href="#faq">FAQ</a></li>
             <li><a href="https://github.com/Sollama123/ClearMic" rel="noopener noreferrer">Source</a></li>

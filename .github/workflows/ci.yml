@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-14 runners were retired by GitHub Actions (run 50696215358).
-        macos: [macos-15]
+        # Intel: arm64 runners are short on capacity and jobs died with no steps run.
+        macos: [macos-15-intel]
     steps:
       - uses: actions/checkout@v4
 
@@ -54,7 +54,7 @@ jobs:
 
   app:
     name: Build app bundle
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Version coherence check
@@ -70,5 +70,8 @@ jobs:
           test -f "$APP/Contents/Resources/AppIcon.icns"
           test -d "$APP/Contents/Resources/ClearMicVirtualMic.driver"
           plutil -p "$APP/Contents/Info.plist" | grep -E "CFBundleShortVersionString|NSMicrophoneUsageDescription|LSMinimumSystemVersion"
+          # Built on Intel, shipped for both.
+          lipo "$APP/Contents/MacOS/ClearMic" -verify_arch arm64 x86_64
+          lipo "$APP/Contents/Resources/ClearMicVirtualMic.driver/Contents/MacOS/ClearMicVirtualMic" -verify_arch arm64 x86_64
           codesign --verify --deep --strict "$APP"
           codesign -dv "$APP" 2>&1 | grep -E "Identifier|Signature"

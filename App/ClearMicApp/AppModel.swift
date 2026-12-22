@@ -28,32 +28,41 @@ final class AppModel: ObservableObject {
     @Published private(set) var permission: MicPermissionStatus
     @Published private(set) var eventLog: [String] = []
     @Published private(set) var hotKeyRegistered = false
-    @Published var banner: String?
-    @Published private(set) var installingDriver = false
-    @Published private(set) var driverInstallError: String?
+    @Published private(set) var changingDriver = false
+    @Published private(set) var driverError: String?
+    private var launched = false
+    private let permissionProvider: () -> MicPermissionStatus
 
     private var cancellables: Set<AnyCancellable> = []
     private var lastState: EngineState = .stopped
     private var lastLoggedProfile: ProcessingProfile
 
-    init() {
+    /// The parameters exist so views can be rendered offscreen without touching audio hardware.
+    init(devices: AudioDeviceManager? = nil,
+         backend: AudioBackend = CoreAudioBackend(),
+         permission: @escaping () -> MicPermissionStatus = currentMicPermission) {
         let settings = AppSettings()
-        let devices = AudioDeviceManager(startImmediately: true)
+        let devices = devices ?? AudioDeviceManager()
+        self.permissionProvider = permission
         self.settings = settings
         self.devices = devices
-        self.permission = currentMicPermission()
+        self.permission = permission()
         self.lastLoggedProfile = settings.profile
         self.controller = EngineController(
             settings: settings,
-            backend: CoreAudioBackend(),
+            backend: backend,
             devicesProvider: { devices.devices },
-            permissionProvider: { currentMicPermission() },
+            permissionProvider: permission,
             policy: .default
         )
         devices.onDevicesChanged = { [weak self] in
             guard let self else { return }
             self.controller.handleDevicesChanged()
             self.refreshPermission()
+        }
+        // Views observe this object only: pass on changes from the objects it owns.
+        for publisher in [controller.objectWillChange, devices.objectWillChange, settings.objectWillChange] {
+            publisher.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         }
         controller.$state
             .receive(on: RunLoop.main)
@@ -80,43 +89,40 @@ final class AppModel: ObservableObject {
                 self?.refreshPermission()
             }
         }
+        // Permission is granted in System Settings: pick it up when the user comes back.
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.refreshPermission()
+                if self.permission == .authorized, self.controller.state == .needsPermission { self.start() }
+            }
+        }
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.shutdown() }
         }
-        meters.start(engine: { [weak self] in self?.controller.activeEngine },
-                     interval: { [weak self] in (self?.settings.meterRefreshReduced ?? false) ? 200_000_000 : 50_000_000 })
+        meters.start(engine: { [weak self] in self?.controller.activeEngine })
     }
 
     // MARK: - Lifecycle
 
-    /// Launch path: no setup wizard. Ask macOS for microphone access once if it has not been
-    /// decided, offer the one-time install of ClearMic's own virtual microphone driver (standard
-    /// admin dialog, nothing downloaded), then start — opening the app is the whole flow.
+    /// Runs once per launch: ask for the microphone if undecided, then turn on. The driver is
+    /// never installed unasked; the window explains it and offers the button.
     func onLaunch() {
-        refreshPermission()
+        guard !launched else { return }
+        launched = true
         Task { @MainActor in
+            refreshPermission()
             if permission == .notDetermined {
-                let granted = await AVCaptureDevice.requestAccess(for: .audio)
+                _ = await AVCaptureDevice.requestAccess(for: .audio)
                 refreshPermission()
-                log(granted ? "Microphone access granted" : "Microphone access denied")
             }
-            // Let the HAL device list settle before deciding whether the driver is missing.
-            try? await Task.sleep(nanoseconds: 300_000_000)
             devices.refresh()
-            if virtualOutput == nil && AppModel.driverSourceURL() != nil {
-                let defaults = UserDefaults.standard
-                if !defaults.bool(forKey: DriverInstall.autoInstallOfferedKey) {
-                    defaults.set(true, forKey: DriverInstall.autoInstallOfferedKey)
-                    await installVirtualMic()
-                    return
-                }
-            }
-            if permission == .authorized, controller.state == .stopped { start() }
+            if permission == .authorized, virtualOutput != nil, controller.state == .stopped { start() }
         }
     }
 
-    /// True when the dashboard should offer the one-click driver install button.
-    var canInstallVirtualMic: Bool { virtualOutput == nil && AppModel.driverSourceURL() != nil }
+    /// True when this build carries the driver.
+    var canInstallVirtualMic: Bool { AppModel.driverSourceURL() != nil }
 
     /// Where ClearMic's own virtual microphone driver can be found: bundled inside the app
     /// (`Contents/Resources`, placed there by `Scripts/build.sh`), next to the app in the release
@@ -125,23 +131,43 @@ final class AppModel: ObservableObject {
         DriverInstall.findSourceURL(bundleURL: Bundle.main.bundleURL, resourceURL: Bundle.main.resourceURL)
     }
 
-    /// Copies ClearMic's bundled virtual microphone driver into /Library/Audio/Plug-Ins/HAL using
-    /// the standard macOS admin-password dialog (`osascript … with administrator privileges`).
-    /// Nothing is downloaded; the driver is inside the app. Returns true when macOS lists the device.
-    @discardableResult
-    func installVirtualMic() async -> Bool {
-        guard !installingDriver else { return false }
+    /// Copies the bundled driver into /Library/Audio/Plug-Ins/HAL through the standard macOS
+    /// administrator dialog. Nothing is downloaded.
+    func installVirtualMic() async {
         guard let src = AppModel.driverSourceURL() else {
-            driverInstallError = "This build does not contain the virtual microphone driver (build/Driver/ClearMicVirtualMic.driver)."
-            log("Virtual microphone install: driver not found in the app")
-            return false
+            driverError = "This build does not include the virtual microphone driver."
+            return
         }
-        installingDriver = true
-        driverInstallError = nil
-        defer { installingDriver = false }
+        guard await runAdminScript(DriverInstall.installAppleScript(sourcePath: src.path), label: "install") else { return }
+        for _ in 0..<10 {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            devices.refresh()
+            if virtualOutput != nil { break }
+        }
+        if virtualOutput != nil {
+            if controller.state != .running { start() }
+        } else {
+            driverError = "The driver was copied, but macOS has not listed it yet. Press Check Again, or restart your Mac."
+        }
+    }
 
-        log("Installing virtual microphone driver (admin prompt)")
-        let script = DriverInstall.installAppleScript(sourcePath: src.path)
+    func removeVirtualMic() async {
+        let wasOn = controller.state.isOnOrStarting
+        stop()
+        guard await runAdminScript(DriverInstall.uninstallAppleScript(), label: "removal") else {
+            if wasOn { start() }   // cancelled or failed: nothing changed
+            return
+        }
+        try? await Task.sleep(nanoseconds: 1_000_000_000)
+        recheckDevices()
+    }
+
+    private func runAdminScript(_ script: String, label: String) async -> Bool {
+        guard !changingDriver else { return false }
+        changingDriver = true
+        driverError = nil
+        defer { changingDriver = false }
+        log("Virtual microphone \(label): admin prompt")
 
         let result = await Task.detached(priority: .userInitiated) { () -> (Int32, String) in
             let p = Process()
@@ -149,38 +175,16 @@ final class AppModel: ObservableObject {
             p.arguments = ["-e", script]
             let errPipe = Pipe()
             p.standardError = errPipe
-            p.standardOutput = Pipe()
+            p.standardOutput = FileHandle.nullDevice
             do { try p.run() } catch { return (-1, "\(error)") }
             let err = errPipe.fileHandleForReading.readDataToEndOfFile()
             p.waitUntilExit()
             return (p.terminationStatus, String(data: err, encoding: .utf8) ?? "")
         }.value
 
-        if result.0 != 0 {
-            let msg = result.1.trimmingCharacters(in: .whitespacesAndNewlines)
-            driverInstallError = DriverInstall.failureMessage(exitStatus: result.0, stderr: msg)
-            if DriverInstall.isUserCancellation(stderr: msg) {
-                log("Virtual microphone install cancelled")
-            } else {
-                log("Virtual microphone install failed: \(msg)")
-            }
-            return false
-        }
-
-        log("Virtual microphone driver copied; waiting for Core Audio to list it")
-        for _ in 0..<10 {
-            try? await Task.sleep(nanoseconds: 500_000_000)
-            devices.refresh()
-            if virtualOutput != nil { break }
-        }
-        recheckDevices()
-        if virtualOutput != nil {
-            driverInstallError = nil
-            log("Virtual microphone ready: \(virtualOutput?.name ?? "")")
-            if controller.state == .stopped || controller.state == .missingVirtualMicrophone { start() }
-            return true
-        }
-        driverInstallError = "The driver was copied, but macOS has not listed “ClearMic Virtual Mic” yet. Press Check Again."
+        guard result.0 != 0 else { return true }
+        driverError = DriverInstall.failureMessage(exitStatus: result.0, stderr: result.1)
+        log("Virtual microphone \(label) failed: \(result.1.trimmingCharacters(in: .whitespacesAndNewlines))")
         return false
     }
 
@@ -196,7 +200,7 @@ final class AppModel: ObservableObject {
     }
 
     func toggleRunning() {
-        if controller.state.isRunning || controller.state == .starting { stop() } else { start() }
+        if controller.state.isOnOrStarting { stop() } else { start() }
     }
 
     func shutdown() {
@@ -206,7 +210,7 @@ final class AppModel: ObservableObject {
     }
 
     func refreshPermission() {
-        let p = currentMicPermission()
+        let p = permissionProvider()
         if p != permission { permission = p }
     }
 
@@ -236,17 +240,6 @@ final class AppModel: ObservableObject {
             NSWorkspace.shared.open(url)
         }
     }
-
-    /// No network access from ClearMic: the virtual microphone is our own driver shipped inside
-    /// the app (Driver/ in the source tree). Installing it copies it to the one folder macOS
-    /// loads virtual audio drivers from; the app handles that with the standard admin dialog.
-    static let virtualMicInstallSteps: [String] = [
-        "Press “Install Virtual Microphone…” on the dashboard. macOS asks for your admin password once — the driver is already inside ClearMic, nothing is downloaded.",
-        "Prefer doing it by hand? Double-click “Install Virtual Mic.command” in the ClearMic release folder, or run bash Scripts/install-driver.sh in the source folder.",
-        "The driver is copied to /Library/Audio/Plug-Ins/HAL (the only place macOS loads virtual audio devices from) and coreaudiod restarts.",
-        "Press Check Again. “ClearMic Virtual Mic” then appears in every call app's microphone list.",
-        "To remove it again: double-click “Uninstall Virtual Mic.command” (or run bash Scripts/uninstall-driver.sh)."
-    ]
 
     /// Re-reads the device list after the user installed (or removed) the virtual microphone.
     func recheckDevices() {
@@ -293,11 +286,6 @@ final class AppModel: ObservableObject {
         guard state != lastState else { return }
         lastState = state
         log("State: \(DiagnosticsFormatter.describe(state))")
-        if case .failed(let message) = state { banner = message }
-        if state == .missingVirtualMicrophone {
-            banner = "ClearMic's virtual microphone is not installed yet. It ships with ClearMic — press Install Virtual Microphone… to install it (macOS asks for your admin password once)."
-        }
-        if state.isRunning { banner = nil }
         refreshPermission()
     }
 

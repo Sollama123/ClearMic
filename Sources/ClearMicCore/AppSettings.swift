@@ -19,8 +19,6 @@ public final class AppSettings: ObservableObject {
         public static let muted = "clearmic.muted"
         public static let hotkeyEnabled = "clearmic.hotkeyEnabled"
         public static let testRecordingSeconds = "clearmic.testRecordingSeconds"
-        public static let meterRefreshReduced = "clearmic.meterRefreshReduced"
-        public static let simpleMode = "clearmic.simpleMode"
     }
 
     private let defaults: UserDefaults
@@ -38,16 +36,21 @@ public final class AppSettings: ObservableObject {
     @Published public var muted: Bool { didSet { persist() } }
     @Published public var hotkeyEnabled: Bool { didSet { persist() } }
     @Published public var testRecordingSeconds: Int { didSet { persist() } }
-    @Published public var meterRefreshReduced: Bool { didSet { persist() } }
-    /// Simple dashboard (fewer controls). New installs start simple; the full dashboard is one click away.
-    @Published public var simpleMode: Bool { didSet { persist() } }
 
     public var onChange: (() -> Void)?
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let d = defaults
-        let savedProfile = (d.string(forKey: Key.profile).flatMap(ProcessingProfile.init(rawValue:))) ?? .balanced
+        var savedProfile = (d.string(forKey: Key.profile).flatMap(ProcessingProfile.init(rawValue:))) ?? .balanced
+        // Low Power used to be a profile. It is now Balanced plus the battery switch; the
+        // user's other saved values are untouched.
+        if savedProfile == .lowPower {
+            savedProfile = .balanced
+            d.set(savedProfile.rawValue, forKey: Key.profile)
+            d.set(true, forKey: Key.lowPower)
+            if d.object(forKey: Key.levelerEnabled) == nil { d.set(false, forKey: Key.levelerEnabled) }
+        }
         profile = savedProfile
         let preset = savedProfile.presetConfig
         let savedStrength = d.object(forKey: Key.isolationStrength) as? Double
@@ -57,16 +60,15 @@ public final class AppSettings: ObservableObject {
         transientSuppressionEnabled = (d.object(forKey: Key.transientSuppression) as? Bool) ?? preset.transientEnabled
         lowPowerMode = (d.object(forKey: Key.lowPower) as? Bool) ?? preset.lowPower
         outputGainDb = (d.object(forKey: Key.outputGainDb) as? Double) ?? Double(preset.outputGainDb)
-        bypass = (d.object(forKey: Key.bypass) as? Bool) ?? false
-        // Mute is a live control, not a preference: a relaunch always starts unmuted.
-        // (Recordings and the hotkey used to leave it on, so the next launch started silent.)
+        // Mute and bypass are live controls, not preferences: a relaunch always starts
+        // unmuted and processing. (Left on, the next call was silent or unfiltered.)
         muted = false
+        bypass = false
         d.removeObject(forKey: Key.muted)
+        d.removeObject(forKey: Key.bypass)
         hotkeyEnabled = (d.object(forKey: Key.hotkeyEnabled) as? Bool) ?? true
         let savedSeconds = (d.object(forKey: Key.testRecordingSeconds) as? Int) ?? 8
         testRecordingSeconds = min(max(savedSeconds, 3), 20)
-        meterRefreshReduced = (d.object(forKey: Key.meterRefreshReduced) as? Bool) ?? false
-        simpleMode = (d.object(forKey: Key.simpleMode) as? Bool) ?? true
         microphoneUID = d.string(forKey: Key.microphoneUID)
     }
 
@@ -81,11 +83,8 @@ public final class AppSettings: ObservableObject {
         d.set(transientSuppressionEnabled, forKey: Key.transientSuppression)
         d.set(lowPowerMode, forKey: Key.lowPower)
         d.set(outputGainDb, forKey: Key.outputGainDb)
-        d.set(bypass, forKey: Key.bypass)
         d.set(hotkeyEnabled, forKey: Key.hotkeyEnabled)
         d.set(testRecordingSeconds, forKey: Key.testRecordingSeconds)
-        d.set(meterRefreshReduced, forKey: Key.meterRefreshReduced)
-        d.set(simpleMode, forKey: Key.simpleMode)
         onChange?()
     }
 
@@ -98,7 +97,6 @@ public final class AppSettings: ObservableObject {
         isolationStrength = Double(preset.isolationStrength)
         levelerEnabled = preset.levelerEnabled
         transientSuppressionEnabled = preset.transientEnabled
-        lowPowerMode = preset.lowPower
         isLoading = false
         isolationCustomized = false
         persist()

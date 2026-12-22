@@ -7,9 +7,9 @@ ClearMic is a local-only microphone enhancer. This document states exactly what 
 - **Microphone audio** — captured only while the engine is running (you pressed **Start** or the
   app starts, after you grant microphone access in the system prompt). It is processed in memory, sent to the
   virtual microphone you selected, and never written to disk by the processing path.
-- **Audio Test recordings** — held only in RAM (the engine's fixed 20-second recording ring) while
-  the Audio Test sheet is open. They are discarded when the sheet closes or the engine stops.
-  They are written to a file **only** if you click *Export Original…* / *Export Enhanced…* and
+- **Test My Voice recordings** — held only in RAM (the engine's fixed 20-second recording ring) while
+  the test sheet is open. They are discarded when the sheet closes or the engine stops.
+  They are written to a file **only** if you click *Save Original…* / *Save Cleaned…* and
   choose a location in the system save panel.
 - **Scope waveform and level meters** — the last ~720 samples / current RMS values, in memory for
   the UI only.
@@ -25,11 +25,8 @@ Only user preferences in the app's own `UserDefaults` domain (`com.clearmic.Clea
 | `clearmic.isolationStrength`, `clearmic.isolationCustomized` | slider value + whether it differs from the profile |
 | `clearmic.levelerEnabled`, `clearmic.transientSuppression`, `clearmic.lowPower` | processing switches |
 | `clearmic.outputGainDb` | output gain in dB |
-| `clearmic.bypass`, `clearmic.muted` | bypass and mute state |
 | `clearmic.hotkeyEnabled` | whether ⌃⌥⌘M mute hotkey is active |
 | `clearmic.testRecordingSeconds` | 3–20 s test length |
-| `clearmic.meterRefreshReduced` | low-refresh meters flag |
-| `clearmic.driverAutoInstallOffered` | set once after the first-launch admin prompt, so cancelling it is not re-asked every launch (the dashboard button still installs) |
 
 Nothing else is written: no logs, no audio, no database, no cookies, no caches. Uninstalling =
 delete the app, optionally `defaults delete com.clearmic.ClearMic`, and run

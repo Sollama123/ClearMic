@@ -24,7 +24,7 @@
 extern "C" {
 #endif
 
-#define CM_VERSION_STRING "0.3.0-beta.1"
+#define CM_VERSION_STRING "0.4.0-beta.1"
 #define CM_INTERNAL_RATE 48000
 #define CM_FRAME_SIZE 480
 /* RNNoise v0.2 (model 0b50c45) WOLA delay: output frame k is built from input frame k-2. */

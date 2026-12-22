@@ -35,6 +35,11 @@ public final class AudioDeviceManager: ObservableObject {
         }
     }
 
+    /// A fixed device list without hardware listeners (offscreen view rendering).
+    public init(fixedDevices: [AudioDeviceInfo]) {
+        devices = fixedDevices
+    }
+
     deinit {
         // Blocks capture self weakly, so a missed removal cannot resurrect the manager;
         // we still unregister to avoid leaking HAL listener registrations.

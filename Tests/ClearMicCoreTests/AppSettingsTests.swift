@@ -32,16 +32,17 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertFalse(s.isolationCustomized)
         XCTAssertNil(s.microphoneUID)
         XCTAssertEqual(s.testRecordingSeconds, 8)
-        XCTAssertFalse(s.meterRefreshReduced)
-        XCTAssertTrue(s.simpleMode, "new installs start on the simple dashboard")
     }
 
-    func testSimpleModeTogglePersistsAcrossInstances() {
+    func testLowPowerProfileMigratesToBalancedPlusBatterySwitch() {
+        defaults.set("low_power", forKey: AppSettings.Key.profile)
+        defaults.set(0.5, forKey: AppSettings.Key.isolationStrength)
         let s = AppSettings(defaults: defaults)
-        s.simpleMode = false
-        XCTAssertFalse(AppSettings(defaults: defaults).simpleMode)
-        s.simpleMode = true
-        XCTAssertTrue(AppSettings(defaults: defaults).simpleMode)
+        XCTAssertEqual(s.profile, .balanced)
+        XCTAssertTrue(s.lowPowerMode)
+        XCTAssertFalse(s.levelerEnabled)
+        XCTAssertEqual(s.isolationStrength, 0.5, "saved values are kept")
+        XCTAssertTrue(AppSettings(defaults: defaults).lowPowerMode)
     }
 
     func testEverySettingPersistsAcrossInstances() {
@@ -56,8 +57,6 @@ final class AppSettingsTests: XCTestCase {
         s.muted = true
         s.hotkeyEnabled = false
         s.testRecordingSeconds = 12
-        s.meterRefreshReduced = true
-        s.simpleMode = false
         s.setIsolationStrength(0.5)
 
         let r = AppSettings(defaults: defaults)
@@ -69,11 +68,9 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertFalse(r.transientSuppressionEnabled)
         XCTAssertTrue(r.lowPowerMode)
         XCTAssertEqual(r.outputGainDb, 4.5, accuracy: 1e-9)
-        XCTAssertTrue(r.bypass)
+        XCTAssertFalse(r.bypass, "bypass must not survive a relaunch")
         XCTAssertFalse(r.hotkeyEnabled)
         XCTAssertEqual(r.testRecordingSeconds, 12)
-        XCTAssertTrue(r.meterRefreshReduced)
-        XCTAssertFalse(r.simpleMode)
         // Mute is a live control, not a preference: it must never come back after a relaunch.
         XCTAssertFalse(r.muted, "mute must not survive a relaunch")
     }
@@ -105,7 +102,7 @@ final class AppSettingsTests: XCTestCase {
         let p = ProcessingProfile.lowPower.presetConfig
         XCTAssertEqual(s.profile, .lowPower)
         XCTAssertEqual(s.isolationStrength, Double(p.isolationStrength), accuracy: 1e-9)
-        XCTAssertEqual(s.lowPowerMode, p.lowPower)
+        XCTAssertFalse(s.lowPowerMode, "the battery switch is independent of the strength")
         XCTAssertEqual(s.levelerEnabled, p.levelerEnabled)
         XCTAssertEqual(s.transientSuppressionEnabled, p.transientEnabled)
         XCTAssertFalse(s.isolationCustomized)

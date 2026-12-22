@@ -32,7 +32,10 @@ final class DriverInstallTests: XCTestCase {
         XCTAssertTrue(cmd.contains("ditto '/Users/O'\\''Brien/My Apps/ClearMic.app/Contents/Resources/ClearMicVirtualMic.driver' '/Library/Audio/Plug-Ins/HAL/ClearMicVirtualMic.driver'"))
         XCTAssertTrue(cmd.contains("chown -R root:wheel '/Library/Audio/Plug-Ins/HAL/ClearMicVirtualMic.driver'"))
         XCTAssertTrue(cmd.contains("chmod -R go-w '/Library/Audio/Plug-Ins/HAL/ClearMicVirtualMic.driver'"))
-        XCTAssertTrue(cmd.hasSuffix("killall coreaudiod || true"))
+        XCTAssertTrue(cmd.hasSuffix("{ killall coreaudiod || true; }"))
+        XCTAssertFalse(cmd.contains(";" + " ditto"), "steps must be chained with && so a failed copy is reported")
+        XCTAssertEqual(DriverInstall.uninstallShellCommand(),
+                       "rm -rf '/Library/Audio/Plug-Ins/HAL/ClearMicVirtualMic.driver' && { killall coreaudiod || true; }")
     }
 
     func testInstallAppleScriptWrapsEscapedCommandAndPrompt() {
@@ -115,15 +118,15 @@ final class DriverInstallTests: XCTestCase {
 
         XCTAssertEqual(
             DriverInstall.failureMessage(exitStatus: 1, stderr: "  execution error: User canceled. (-128)\n"),
-            "Install was cancelled. Press Install Virtual Microphone to try again."
+            "Cancelled. Nothing was changed."
         )
         XCTAssertEqual(
             DriverInstall.failureMessage(exitStatus: 2, stderr: "  ditto: Permission denied \n"),
-            "Could not install the virtual microphone: ditto: Permission denied"
+            "The virtual microphone driver could not be changed: ditto: Permission denied"
         )
         XCTAssertEqual(
             DriverInstall.failureMessage(exitStatus: 127, stderr: "   "),
-            "Could not install the virtual microphone: osascript exited 127"
+            "The virtual microphone driver could not be changed: osascript exited 127"
         )
     }
 }

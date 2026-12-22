@@ -12,33 +12,27 @@ public enum ProcessingProfile: String, CaseIterable, Identifiable, Sendable {
 
     public var id: String { rawValue }
 
+    /// The choices offered in the app. Low Power is kept for the CLI and old settings
+    /// (AppSettings migrates it); in the app it is a battery switch, not a strength.
+    public static let strengths: [ProcessingProfile] = [.natural, .balanced, .maximum, .teaching]
+
     public var displayName: String {
         switch self {
-        case .natural: return "Natural"
+        case .natural: return "Light"
         case .balanced: return "Balanced"
-        case .maximum: return "Maximum"
-        case .teaching: return "Teaching"
+        case .maximum: return "Strong"
+        case .teaching: return "Typing"
         case .lowPower: return "Low Power"
         }
     }
 
     public var detail: String {
         switch self {
-        case .natural: return "Light touch. Preserves room tone and quiet detail."
-        case .balanced: return "Everyday calls. Solid noise and keyboard reduction."
-        case .maximum: return "Strongest noise removal. May soften quiet speech."
-        case .teaching: return "Priority on typing while speaking. Strongest click suppression."
-        case .lowPower: return "Skips neural inference on silence. Saves battery."
-        }
-    }
-
-    public var symbolName: String {
-        switch self {
-        case .natural: return "leaf"
-        case .balanced: return "dial.medium"
-        case .maximum: return "shield.lefthalf.filled"
-        case .teaching: return "keyboard"
-        case .lowPower: return "battery.50percent"
+        case .natural: return "Gentle. Keeps some of the room's sound."
+        case .balanced: return "Good for most calls."
+        case .maximum: return "Removes the most noise. Can soften a quiet voice."
+        case .teaching: return "For typing while you talk."
+        case .lowPower: return "Skips noise removal in silence to save battery."
         }
     }
 
@@ -61,10 +55,6 @@ public enum ProcessingProfile: String, CaseIterable, Identifiable, Sendable {
     }
 
     public var defaultIsolationStrength: Double { Double(cm_config_preset(cValue, -1).isolation_strength) }
-}
-
-public extension Notification.Name {
-    static let clearMicProfileWillChange = Notification.Name("ClearMic.profileWillChange")
 }
 
 /// Swift-friendly mirror of the C `cm_config` struct.

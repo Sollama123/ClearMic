@@ -34,6 +34,8 @@ public final class EngineController: ObservableObject {
 
     private let settings: AppSettings
     private var running: RunningEngine?
+    /// The devices the running engine was opened on.
+    private var runningDevices: (mic: AudioDeviceInfo, output: AudioDeviceInfo)?
     private var generation: UInt64 = 0
     private var lifecycleTask: Task<Void, Never>?
     private var reconnectTask: Task<Void, Never>?
@@ -95,13 +97,8 @@ public final class EngineController: ObservableObject {
     public func handleWake() {
         switch state {
         case .running:
-            if resolveCurrentDevices() == nil {
-                // Device vanished across sleep: restart cleanly.
-                running?.stop()
-                running = nil
-                state = .stopped
-                start()
-            }
+            // Audio units do not reliably survive sleep: always reopen.
+            restart()
         case .waitingForDevice, .missingVirtualMicrophone:
             start()
         case .stopped, .starting, .needsPermission, .failed:
@@ -113,24 +110,18 @@ public final class EngineController: ObservableObject {
     public func handleDevicesChanged() {
         switch state {
         case .running:
-            guard let devices = resolveCurrentDevices() else {
-                running?.stop()
-                running = nil
-                state = .stopped   // performStart refuses to run while state == .running
-                performStart()
-                if case .waitingForDevice = state { scheduleReconnect() }
-                return
-            }
-            // A device's nominal sample rate may have changed: hot-apply config only; a rate
-            // change requires a restart, which we detect through the engine metrics.
-            let m = running?.metrics()
-            if let m, (abs(m.captureRate - devices.0.nominalSampleRate) > 1 || abs(m.outputRate - devices.1.nominalSampleRate) > 1) {
-                running?.stop()
-                running = nil
-                state = .stopped
-                performStart()
-            } else {
+            // Restart when a device vanished, came back under a new ID (replug, coreaudiod
+            // restart: the old units would stay silent) or changed its sample rate.
+            // Rates are compared with what the engine actually runs at, not with what the list
+            // said before opening: a Bluetooth microphone that changes rate when opened would
+            // otherwise be reopened again.
+            if let devices = resolveCurrentDevices(), let open = runningDevices, let m = running?.metrics(),
+               devices.0.id == open.mic.id, devices.1.id == open.output.id,
+               abs(m.captureRate - devices.0.nominalSampleRate) <= 1,
+               abs(m.outputRate - devices.1.nominalSampleRate) <= 1 {
                 running?.updateConfig(settings.effectiveConfig)
+            } else {
+                restart()
             }
         case .waitingForDevice, .missingVirtualMicrophone:
             if resolveCurrentDevices() != nil { start() }
@@ -139,10 +130,27 @@ public final class EngineController: ObservableObject {
         }
     }
 
-    /// Hot-applies settings changes to the running engine (no restart, no glitch).
+    /// Hot-applies settings changes to the running engine (no restart, no glitch). Choosing
+    /// another microphone is the one change that reopens the devices.
     public func applySettings() {
-        guard let running else { return }
-        running.updateConfig(settings.effectiveConfig)
+        guard let running else {
+            // Choosing another microphone ends the wait for the missing one.
+            if case .waitingForDevice = state, resolveCurrentDevices() != nil { start() }
+            return
+        }
+        if let uid = settings.microphoneUID, let open = runningDevices, uid != open.mic.uid {
+            restart()
+        } else {
+            running.updateConfig(settings.effectiveConfig)
+        }
+    }
+
+    private func restart() {
+        running?.stop()
+        running = nil
+        state = .stopped   // performStart refuses to run while state == .running
+        performStart()
+        if case .waitingForDevice = state { scheduleReconnect() }
     }
 
     /// Pulls a fresh metrics snapshot from the running engine (no-op when stopped).
@@ -223,6 +231,7 @@ public final class EngineController: ObservableObject {
                     return
                 }
                 self.running = engine
+                self.runningDevices = (mic, virtualOutput)
                 self.state = .running
                 self.reconnectAttempts = 0
             } catch {
@@ -266,11 +275,8 @@ public final class EngineController: ObservableObject {
                     return
                 }
             }
-            // Only report failure when retries were actually configured; with maxAttempts == 0
-            // the controller stays in .waitingForDevice so wake / device-change events can retry.
-            if !Task.isCancelled, self.policy.maxAttempts > 0, case .waitingForDevice = self.state {
-                self.state = .failed("The selected microphone is still unavailable. Reconnect it and press Start.")
-            }
+            // Out of retries: stay in .waitingForDevice so plugging the microphone back in
+            // (a device-change event) still resumes by itself.
         }
     }
 }

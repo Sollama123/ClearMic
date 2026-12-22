@@ -102,17 +102,16 @@ Source: `Sources/CDSP/src/dsp_stages.c`, `cm_transient_state` in `cm_internal.h`
 | `EngineController` | @MainActor state machine: `.stopped/.starting/.running/.needsPermission/.waitingForDevice/.missingVirtualMicrophone/.failed`. Idempotent `start()`, generation counter so a late start can never orphan an engine, `stop()` cancels tasks, `handleWake()`, `handleDevicesChanged()` (restart on rate change or vanished device), hot `applySettings()`, bounded reconnect loop (exponential backoff via `ReconnectPolicy`), injectable devices/permission/backend/sleeper/handle factory for tests |
 | `AppSettings` | UserDefaults-backed (`clearmic.*` keys), every edit persists immediately and calls `onChange` → controller hot-applies |
 | `ProcessingConfig` / `ProcessingProfile` | Swift mirror of `cm_config`; five profiles mapped to C presets |
-| `CalibrationAdvisor` | Pure rules: speakUp / tooLoud / moveCloser / lowerGain / good, ±12 dB bounded suggestion, 0.1 dB rounded |
 | `DiagnosticsFormatter`, `SystemInfo` | Plain-text report (no audio): routing, processing config, live counters, device list, recent events |
 | `WAVEncoder`, `WAVDecoder` | Minimal WAV I/O: 16-bit PCM mono encode (round-to-nearest, rails at ±1.0), peak-normalised export; decode PCM 16/24/32 + float 32/64, multichannel → mono; rejects garbage |
 | `HotKeyManager`, `HotKeySpec`, `LaunchAtLogin` | Carbon `RegisterEventHotKey` for ⌃⌥⌘M mute toggle (no Accessibility permission, no event taps); `SMAppService` launch at login |
 
 ## 7. App (`App/ClearMicApp`)
 
-- `ClearMicApp` — `@main`: main `WindowGroup` (540×716 dashboard), `Window("ClearMic Settings")`, `MenuBarExtra` (icon changes with state, `.window` style popover), Engine menu commands (Start/Stop ⌘⇧R, Mute ⌘⇧M).
+- `ClearMicApp` — `@main`: one main `Window`, `Window("ClearMic Settings")`, `MenuBarExtra` (icon changes with state, `.window` style popover), Microphone menu commands (on/off ⌘⇧R, Mute ⌘⇧M).
 - `AppModel` (@MainActor ObservableObject) — owns `AppSettings`, `AudioDeviceManager`, `EngineController`, `HotKeyManager`, `MeterStore`; wires device-change/wake/terminate notifications, requests microphone permission via `AVCaptureDevice`, logs events, builds the diagnostics report, exposes `virtualOutput`/`isOwnVirtualMic`.
-- `MeterStore` — 20 Hz (5 Hz when reduced) polling task on the main actor: metrics + scope copies (720 frames). Polling only; the audio thread never calls Swift.
-- Views: `DashboardView` (status pill, banners for permission/virtual mic/errors, routing picker, Start/Stop + Mute, 5-segment profile picker, level meters + scope + metric chips, isolation slider, toggles, output gain, footer actions), `MenuBarView`, `SettingsView` (Form/grouped), `AudioTestView` + `TestSession` (records ≤ 20 s in memory via the engine's recording ring, plays original/enhanced through `AVAudioPlayer`, auto-mutes ClearMic output during playback, refuses playback when the system output is virtual, export only on explicit NSSavePanel), `CalibrationView` + `CalibrationSession` (3 s of averaged metrics → advisor), `DiagnosticsView`, `VirtualMicHelpView`, `MeterViews` (LevelMeterView, ScopeView Canvas, StatusPill).
+- `MeterStore` — polls level metrics about 15 times a second, only while a window is on screen. The audio thread never calls Swift.
+- Views: `DashboardView` (on/off, setup and error notices, microphone, strength, level bars, call-app hint), `CallAppHelpView`, `MenuBarView`, `SettingsView`, `AudioTestView` + `TestSession` (records in memory, plays original and cleaned, mutes ClearMic during playback, exports only via a save panel), `DiagnosticsView`, `MeterViews`.
 - No networking frameworks are linked or imported anywhere in the app (`AppKit`, `SwiftUI`, `AVFoundation`, `Combine`, `ClearMicCore` only). The "Install BlackHole" link was removed in favour of the bundled own driver.
 
 ## 8. Virtual microphone driver

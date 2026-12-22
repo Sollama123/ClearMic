@@ -1,361 +1,244 @@
 import ClearMicCore
 import SwiftUI
 
+/// The one window: on/off, what needs doing, microphone, strength, levels, and where to pick
+/// ClearMic in the call app. Everything else lives in Settings.
 struct DashboardView: View {
     @ObservedObject var model: AppModel
     @Binding var showAudioTest: Bool
-    @Binding var showCalibration: Bool
-    @Binding var showDiagnostics: Bool
-
-    var body: some View {
-        DashboardContent(model: model, settings: model.settings, meters: model.meters,
-                         showAudioTest: $showAudioTest, showCalibration: $showCalibration,
-                         showDiagnostics: $showDiagnostics)
-    }
-}
-
-private struct DashboardContent: View {
-    @ObservedObject var model: AppModel
-    @ObservedObject var settings: AppSettings
-    @ObservedObject var meters: MeterStore
-    @Binding var showAudioTest: Bool
-    @Binding var showCalibration: Bool
-    @Binding var showDiagnostics: Bool
     @Environment(\.openWindow) private var openWindow
-    @State private var showVirtualMicHelp = false
+    @State private var showCallHelp = false
+
+    private var settings: AppSettings { model.settings }
+    private var state: EngineState { model.controller.state }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                header
-                banners
-                routingRow
-                controls
-                profileSection
-                if !settings.simpleMode { metersAndScope }
-                tuningSection
-                footer
+        VStack(alignment: .leading, spacing: 16) {
+            header
+            notice
+            VStack(alignment: .leading, spacing: 12) {
+                MicrophonePicker(model: model)
+                StrengthPicker(model: model)
             }
-            .padding(20)
+            LevelsView(meters: model.meters, active: state == .running)
+            Divider()
+            callAppRow
+            HStack(spacing: 8) {
+                MuteButton(model: model)
+                Button("Test My Voice…") { showAudioTest = true }
+                    .disabled(state != .running)
+                    .help(state == .running ? "Record a few seconds and compare before and after" : "Turn ClearMic on first")
+                Spacer()
+                Button {
+                    openWindow(id: "settings")
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                }
+            }
         }
-        .frame(width: 540, height: settings.simpleMode ? 408 : 716)
-        .sheet(isPresented: $showVirtualMicHelp) {
-            VirtualMicHelpView(model: model) { showVirtualMicHelp = false }
-        }
+        .padding(20)
+        .frame(width: 440)
+        .fixedSize(horizontal: false, vertical: true)
+        .sheet(isPresented: $showCallHelp) { CallAppHelpView(deviceName: model.virtualOutput?.name ?? "ClearMic Virtual Mic") { showCallHelp = false } }
     }
-
-    // MARK: Header
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text("ClearMic").font(.system(size: 26, weight: .bold, design: .rounded))
-                    Text("v\(SystemInfo.appVersion)").font(.caption).foregroundStyle(.secondary)
-                }
-                Text("Real-time voice enhancer for your microphone")
-                    .font(.subheadline).foregroundStyle(.secondary)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(headline).font(.title2.weight(.semibold))
+                Text(subheadline).font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
-            VStack(alignment: .trailing, spacing: 4) {
-                HStack(spacing: 6) {
-                    StatusPill(text: settings.muted && model.controller.state.isRunning ? "Muted" : model.controller.state.shortLabel,
-                               color: settings.muted && model.controller.state.isRunning ? .orange : model.controller.state.pillColor)
-                    if !settings.simpleMode {
-                        Button { settings.simpleMode = true } label: {
-                            Image(systemName: "rectangle.compress.vertical")
-                        }
-                        .buttonStyle(.borderless)
-                        .controlSize(.small)
-                        .help("Simple interface: hide the meters, tuning switches and extra buttons")
-                        .accessibilityLabel("Simple interface")
-                    }
-                }
-                Text(model.selectedMicrophone?.name ?? "No microphone")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
+            PowerSwitch(model: model)
+                .controlSize(.large)
         }
     }
 
-    // MARK: Banners
+    private var headline: String {
+        switch state {
+        case .running: return settings.muted ? "Muted" : settings.bypass ? "On, not filtering" : "ClearMic is on"
+        case .starting: return "Starting…"
+        case .waitingForDevice: return "Waiting for your microphone"
+        default: return "ClearMic is off"
+        }
+    }
 
-    @ViewBuilder private var banners: some View {
-        if model.virtualOutput == nil {
-            if model.installingDriver {
-                infoBanner(icon: "arrow.down.circle.fill", tint: .accentColor,
-                           text: "Installing ClearMic's virtual microphone — confirm with your admin password in the system dialog (nothing is downloaded).") {
-                    ProgressView().controlSize(.small)
-                }
-            } else {
-                infoBanner(icon: "mic.badge.plus", tint: .orange,
-                           text: model.driverInstallError ?? "ClearMic's virtual microphone isn't installed yet. It ships with ClearMic (no download) — one click installs it and macOS asks for your admin password once.") {
-                    if model.canInstallVirtualMic {
-                        Button("Install Virtual Microphone…") { Task { await model.installVirtualMic() } }
-                            .buttonStyle(.borderedProminent)
-                    }
-                    Button("How…") { showVirtualMicHelp = true }
-                    Button("Check Again") { model.recheckDevices() }
-                }
-            }
-        }
-        if let banner = model.banner, !model.controller.state.isRunning, model.controller.state != .missingVirtualMicrophone {
-            infoBanner(icon: "exclamationmark.triangle.fill", tint: .orange, text: banner) {
-                if case .waitingForDevice = model.controller.state {
-                    Button("Check Again") { model.recheckDevices() }
-                } else if case .failed = model.controller.state {
-                    Button("Retry") { model.start() }
-                }
-            }
-        }
+    private var subheadline: String {
+        guard state == .running else { return "Noise is not being removed." }
+        if settings.muted { return "Callers hear nothing until you unmute." }
+        if settings.bypass { return "Callers hear your microphone as it is." }
+        return "Callers hear your voice with the noise turned down."
+    }
+
+    // MARK: The one thing that needs attention
+
+    @ViewBuilder private var notice: some View {
         if model.permission != .authorized {
-            infoBanner(icon: "mic.badge.xmark", tint: .orange,
-                       text: model.permission == .notDetermined
-                        ? "ClearMic needs microphone access to hear you. Your audio is processed only on this Mac."
-                        : "Microphone access is off. Enable ClearMic in System Settings › Privacy & Security › Microphone.") {
+            Notice(title: "Allow microphone access",
+                   text: model.permission == .notDetermined
+                       ? "ClearMic needs to hear you to clean the sound. Audio never leaves this Mac."
+                       : "Turn ClearMic on in System Settings › Privacy & Security › Microphone, then come back here.") {
                 Button(model.permission == .notDetermined ? "Allow Microphone" : "Open System Settings") {
                     model.requestMicrophonePermission()
                 }
+                .buttonStyle(.borderedProminent)
+            }
+        } else if model.virtualOutput == nil {
+            Notice(title: "Install the ClearMic virtual microphone",
+                   text: model.driverError
+                       ?? "Call apps hear you through it. ClearMic copies its own audio driver (included, nothing downloaded) into /Library/Audio/Plug-Ins/HAL and restarts Mac audio. macOS asks for your admin password. You can remove it in Settings.") {
+                if model.changingDriver {
+                    ProgressView().controlSize(.small)
+                    Text("Waiting for macOS…").font(.callout).foregroundStyle(.secondary)
+                } else {
+                    Button("Install…") { Task { await model.installVirtualMic() } }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(!model.canInstallVirtualMic)
+                    Button("Check Again") { model.recheckDevices() }
+                }
+            }
+        } else if case .waitingForDevice(let message) = state {
+            Notice(title: "Microphone disconnected", text: message) {
+                Button("Check Again") { model.recheckDevices() }
+            }
+        } else if case .failed(let message) = state {
+            Notice(title: "ClearMic couldn't start", text: message) {
+                Button("Try Again") { model.start() }.buttonStyle(.borderedProminent)
+            }
+        } else if settings.bypass {
+            Notice(title: "Noise removal is bypassed", text: "You switched this on in Settings.") {
+                Button("Remove Noise Again") { settings.bypass = false }
             }
         }
     }
 
-    private func infoBanner<Actions: View>(icon: String, tint: Color, text: String, @ViewBuilder actions: () -> Actions) -> some View {
-        HStack(alignment: .center, spacing: 10) {
-            Image(systemName: icon).foregroundStyle(tint)
-            Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
-            actions().controlSize(.small)
-        }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10).fill(tint.opacity(0.12)))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(tint.opacity(0.25), lineWidth: 1))
-    }
-
-    // MARK: Routing
-
-    private var routingRow: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "mic.fill").foregroundStyle(.secondary)
-            Picker("Microphone", selection: Binding(
-                get: { model.selectedMicrophone?.uid ?? "" },
-                set: { uid in if !uid.isEmpty { settings.microphoneUID = uid; model.log("Microphone set to \(model.selectedMicrophone?.name ?? uid)") } })) {
-                if model.selectedMicrophone == nil {
-                    Text("Select a microphone").tag("")
-                }
-                ForEach(model.devices.microphones) { device in
-                    Text(device.displayLabel).tag(device.uid)
-                }
-            }
-            .labelsHidden()
-            .disabled(model.controller.state.isRunning || model.controller.state == .starting)
-            Image(systemName: "arrow.right").foregroundStyle(.secondary).font(.caption)
-            Image(systemName: "waveform.badge.mic").foregroundStyle(.secondary)
-            Text(model.virtualOutput.map { "\($0.name) → virtual mic" } ?? "Virtual mic not installed")
+    private var callAppRow: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("In Zoom, Meet or Teams, choose **\(model.virtualOutput?.name ?? "ClearMic Virtual Mic")** as your microphone.")
                 .font(.callout)
-                .foregroundStyle(model.virtualOutput == nil ? .orange : .primary)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 10).padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
-    }
-
-    // MARK: Controls
-
-    private var controls: some View {
-        HStack(spacing: 10) {
-            Button {
-                model.toggleRunning()
-            } label: {
-                Label(runButtonTitle, systemImage: runButtonSymbol)
-                    .frame(minWidth: 118)
-                    .padding(.vertical, 4)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(model.controller.state.isRunning || model.controller.state == .starting ? .secondary : .accentColor)
-            .controlSize(.large)
-            .keyboardShortcut(.defaultAction)
-
-            Button {
-                settings.muted.toggle()
-            } label: {
-                Label(settings.muted ? "Unmute" : "Mute", systemImage: settings.muted ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                    .frame(minWidth: 74)
-                    .padding(.vertical, 4)
-            }
-            .buttonStyle(.bordered)
-            .tint(settings.muted ? .orange : .secondary)
-            .controlSize(.large)
-            .help("Silences ClearMic's output. Hotkey: \(HotKeySpec.defaultSpec.displayString)")
-
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(model.controller.state == .running ? "Hotkey \(model.hotKeyDisplay)" : model.controller.state.shortLabel)
-                    .font(.caption).foregroundStyle(.secondary)
-                Text(String(format: "%.0f Hz → %.0f Hz", meters.metrics.captureRate, meters.metrics.outputRate))
-                    .font(.system(.caption2, design: .monospaced)).foregroundStyle(.secondary)
-            }
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button("Show Me How…") { showCallHelp = true }
+                .controlSize(.small)
         }
     }
+}
 
-    private var runButtonTitle: String {
-        switch model.controller.state {
-        case .running: return "Stop"
-        case .starting: return "Starting…"
-        case .stopped, .failed: return "Start"
-        case .needsPermission: return "Allow Mic"
-        case .waitingForDevice: return "Waiting…"
-        case .missingVirtualMicrophone: return "Start"
+// MARK: - Controls shared with the menu bar
+
+struct PowerSwitch: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        Toggle("ClearMic", isOn: Binding(get: { model.controller.state.isOnOrStarting },
+                                         set: { $0 ? model.start() : model.stop() }))
+            .toggleStyle(.switch)
+            .labelsHidden()
+            .disabled(model.permission != .authorized || model.virtualOutput == nil)
+            .accessibilityLabel("ClearMic noise removal")
+    }
+}
+
+struct MicrophonePicker: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        Picker("Microphone", selection: Binding(
+            get: { model.selectedMicrophone?.uid ?? "" },
+            set: { uid in if !uid.isEmpty { model.settings.microphoneUID = uid } })) {
+            if model.selectedMicrophone == nil { Text("Choose a microphone").tag("") }
+            ForEach(model.devices.microphones) { Text($0.name).tag($0.uid) }
         }
     }
+}
 
-    private var runButtonSymbol: String {
-        switch model.controller.state {
-        case .running: return "stop.fill"
-        case .starting: return "hourglass"
-        default: return "play.fill"
-        }
-    }
+struct StrengthPicker: View {
+    @ObservedObject var model: AppModel
 
-    // MARK: Profile
-
-    private var profileSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Profile").font(.headline)
-                Spacer()
-                if settings.isolationCustomized {
-                    Text("customised").font(.caption).foregroundStyle(.orange)
-                }
-            }
-            Picker("Profile", selection: Binding(get: { settings.profile }, set: { settings.selectProfile($0) })) {
-                ForEach(ProcessingProfile.allCases) { p in
-                    Text(p.displayName).tag(p)
-                }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Picker("Noise removal", selection: Binding(get: { model.settings.profile },
+                                                       set: { model.settings.selectProfile($0) })) {
+                ForEach(ProcessingProfile.strengths) { Text($0.displayName).tag($0) }
             }
             .pickerStyle(.segmented)
-            .labelsHidden()
-            Text(settings.profile.detail).font(.caption).foregroundStyle(.secondary)
+            Text(model.settings.isolationCustomized
+                 ? "Custom amount (\(Int((model.settings.isolationStrength * 100).rounded())) %) set in Settings."
+                 : model.settings.profile.detail)
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
+}
 
-    // MARK: Meters + scope
+struct MuteButton: View {
+    @ObservedObject var model: AppModel
 
-    private var metersAndScope: some View {
+    var body: some View {
+        Button {
+            model.settings.muted.toggle()
+        } label: {
+            Label(model.settings.muted ? "Unmute" : "Mute", systemImage: model.settings.muted ? "mic.slash.fill" : "mic.fill")
+                .frame(minWidth: 70)
+        }
+        .tint(model.settings.muted ? .orange : nil)
+        .help(model.hotKeyRegistered ? "Mute from any app with \(HotKeySpec.defaultSpec.displayString)" : "Mute what callers hear")
+    }
+}
+
+/// A single inline message with its fix.
+struct Notice<Actions: View>: View {
+    let title: String
+    let text: String
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Live levels").font(.headline)
-                Spacer()
-                Text("In \(String(format: "%.1f", meters.metrics.inputRmsDb)) dBFS · Out \(String(format: "%.1f", meters.metrics.outputRmsDb)) dBFS")
-                    .font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
-            }
-            LevelMeterView(title: "Input", rmsDb: meters.metrics.inputRmsDb, peakDb: meters.metrics.inputPeakDb,
-                           tint: .secondary, clipped: meters.metrics.clippedSamples > 0)
-            LevelMeterView(title: "Output", rmsDb: meters.metrics.outputRmsDb, peakDb: meters.metrics.outputPeakDb,
-                           tint: .accentColor, clipped: meters.metrics.outputPeakDb >= -0.1)
-            ZStack(alignment: .bottomLeading) {
-                ScopeView(input: meters.inputScope, output: meters.outputScope)
-                    .frame(height: 64)
-                HStack(spacing: 10) {
-                    Text("grey: microphone").font(.caption2).foregroundStyle(.secondary)
-                    Text("colour: enhanced output").font(.caption2).foregroundStyle(Color.accentColor)
-                }
-                .padding(6)
-            }
-            HStack(spacing: 14) {
-                metricChip("Speech", String(format: "%.0f%%", meters.metrics.speechProbability * 100))
-                metricChip("Gate", meters.metrics.gateOpen ? "open" : "closed")
-                metricChip("Clicks cut", String(format: "%.1f dB", meters.metrics.transientGainDb))
-                metricChip("Leveler", String(format: "%+.1f dB", meters.metrics.levelerGainDb))
-                Spacer()
-                metricChip("Latency", String(format: "%.0f ms", Double(OfflineProcessor.processingLatencySamples) / 48.0))
-            }
+            Label(title, systemImage: "exclamationmark.triangle.fill")
+                .font(.headline)
+                .symbolRenderingMode(.multicolor)
+            Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) { actions }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.04)))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange.opacity(0.12)))
     }
+}
 
-    private func metricChip(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(label).font(.caption2).foregroundStyle(.secondary)
-            Text(value).font(.system(.caption, design: .monospaced).weight(.medium))
-        }
-    }
+struct CallAppHelpView: View {
+    var deviceName = "ClearMic Virtual Mic"
+    var dismiss: () -> Void
 
-    // MARK: Tuning
+    private let steps: [(String, String)] = [
+        ("Zoom", "Settings › Audio › Microphone"),
+        ("Google Meet", "More options › Settings › Audio › Microphone"),
+        ("Microsoft Teams", "Settings › Devices › Microphone"),
+        ("Discord", "User Settings › Voice & Video › Input Device"),
+    ]
 
-    private var tuningSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Choose ClearMic in your call app").font(.title3.weight(.semibold))
+            Text("Pick **\(deviceName)** as the microphone. Leave the speaker set to your headphones or speakers, and leave ClearMic running during the call.")
+                .fixedSize(horizontal: false, vertical: true)
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
+                ForEach(steps, id: \.0) { app, path in
+                    GridRow {
+                        Text(app).fontWeight(.medium)
+                        Text(path).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Text("Menu names can change between versions. If your voice sounds thin or cuts out, turn off the call app's own noise suppression so it is not applied twice.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Text("Isolation strength").font(.headline)
                 Spacer()
-                Text(String(format: "%.0f%%", settings.isolationStrength * 100))
-                    .font(.system(.callout, design: .monospaced)).foregroundStyle(.secondary)
-                Button("Reset") { settings.resetProfileDefaults() }
-                    .controlSize(.small)
-                    .disabled(!settings.isolationCustomized && settings.outputGainDb == 0)
-                    .help("Restore the selected profile's defaults")
-            }
-            Slider(value: Binding(get: { settings.isolationStrength },
-                                  set: { settings.setIsolationStrength($0) }), in: 0...1)
-                .accessibilityLabel("Isolation strength")
-
-            if !settings.simpleMode { moreTuning }
-        }
-    }
-
-    @ViewBuilder private var moreTuning: some View {
-        Group {
-            HStack(spacing: 18) {
-                Toggle("Keyboard & click suppression", isOn: $settings.transientSuppressionEnabled)
-                Toggle("Leveler", isOn: $settings.levelerEnabled)
-            }
-            .toggleStyle(.checkbox)
-
-            HStack(spacing: 18) {
-                Toggle("Low Power", isOn: $settings.lowPowerMode)
-                    .help("Skips neural noise removal on quiet frames to save battery")
-                Toggle("Bypass processing", isOn: $settings.bypass)
-                    .help("Passes the microphone through with only safety filtering")
-            }
-            .toggleStyle(.checkbox)
-
-            HStack {
-                Text("Output gain").font(.subheadline)
-                Slider(value: Binding(get: { settings.outputGainDb }, set: { settings.outputGainDb = $0 }), in: -12...12, step: 0.5)
-                    .accessibilityLabel("Output gain")
-                Text(String(format: "%+.1f dB", settings.outputGainDb))
-                    .font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
-                    .frame(width: 62, alignment: .trailing)
+                Button("Done", action: dismiss).keyboardShortcut(.defaultAction)
             }
         }
-    }
-
-    // MARK: Footer
-
-    @ViewBuilder private var footer: some View {
-        if settings.simpleMode {
-            HStack(spacing: 8) {
-                Button { showAudioTest = true } label: { Label("Test…", systemImage: "waveform.and.mic") }
-                    .help("Record a few seconds and compare before/after in memory")
-                Spacer()
-                Button { settings.simpleMode = false } label: { Label("More controls", systemImage: "slider.horizontal.3") }
-                    .help("Show live levels, tuning switches, output gain and the diagnostics buttons")
-            }
-            .controlSize(.regular)
-        } else {
-            HStack(spacing: 8) {
-                Button { showAudioTest = true } label: { Label("Test…", systemImage: "waveform.and.mic") }
-                    .help("Record a few seconds and compare before/after in memory")
-                Button { showCalibration = true } label: { Label("Calibrate…", systemImage: "dial.medium") }
-                Button { showDiagnostics = true } label: { Label("Diagnostics…", systemImage: "stethoscope") }
-                Spacer()
-                Button { openWindow(id: "settings") } label: { Label("Settings…", systemImage: "gearshape") }
-                Button { NSApplication.shared.terminate(nil) } label: { Text("Quit") }
-                    .help("Quit ClearMic (stops the audio engine)")
-            }
-            .controlSize(.regular)
-        }
+        .padding(20)
+        .frame(width: 460)
     }
 }

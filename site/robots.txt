@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sollama123.github.io/ClearMic/sitemap.xml

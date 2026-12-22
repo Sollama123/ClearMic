@@ -18,7 +18,7 @@ let package = Package(
                 .headerSearchPath("src"),
                 .headerSearchPath("rnnoise"),
                 .headerSearchPath("rnnoise/include"),
-                .define("CM_VERSION", to: "\"0.3.0-beta.1\""),
+                .define("CM_VERSION", to: "\"0.4.0-beta.1\""),
             ],
             linkerSettings: [
                 .linkedFramework("AudioToolbox"),

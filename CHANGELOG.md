@@ -4,6 +4,27 @@ All notable changes to ClearMic. Format loosely follows Keep a Changelog; versio
 
 ## [Unreleased]
 
+## [0.4.0-beta.1]
+
+### Changed
+- **One window, one switch.** On/off, microphone, four choices (Light, Balanced, Strong, Typing), two level bars and how to pick ClearMic in your call app. The Simple/More modes, scope, metric chips and Calibration are gone; the rest moved to Settings.
+- Low Power is a battery switch instead of a fifth profile (a saved Low Power profile is migrated).
+- The virtual microphone driver is installed only when you press **Install…**, and Settings can now remove it.
+- Bypass no longer survives a relaunch (mute already did not).
+- Website: real window images instead of the clickable replica, canonical URL, sitemap, robots.txt; unused images and clips removed.
+
+### Fixed
+- Output devices not running at 48 kHz, or with large buffers, underran continuously.
+- One capture stall could cause a stream of clicks; the safety buffer is now rebuilt.
+- Low Power could replay audio from before a silent stretch.
+- Sleep/wake, a replugged microphone or a restarted `coreaudiod` could leave ClearMic running but silent; it now reopens the devices.
+- Choosing another microphone while running now switches to it.
+- A Bluetooth microphone that changes sample rate when opened is handled.
+- A failed driver copy was reported as success.
+- While waiting for a disconnected microphone the switch now stays on, so you can turn it off; choosing another microphone ends the wait.
+- A cancelled driver removal turns ClearMic back on; a voice test no longer hangs if devices change while recording.
+- A missing microphone now keeps being waited for instead of ending in an error.
+
 ### Fixed
 - **Audio Test "Enhanced" take was silent, and mute stuck on after it** (found from a user report that recording a test / testing the Maximum profile muted the live voice): the Audio Test Record button set `settings.muted = true` while *recording*, so the enhanced recording (copied from the post-mute output) was digital silence and the live output stayed muted. The window only cleared mute in "Done", so closing it any other way left `clearmic.muted = true` persisted in UserDefaults across relaunches. Now: the A/B recording taps the enhanced signal after gain + limiter and before the mute ramp (`rec_stage` in `Sources/CDSP/src/engine.c`), auto-mute applies only during playback and is undone on finish / stop / close / Done, and `muted` is never persisted (`AppSettings` forces it off at launch and removes a stale key). New tests: `EngineTests.testRecordingKeepsEnhancedSignalWhileMuted` (muted engine: live output < −80 dBFS, enhanced take ≈ −15.8 dBFS Maximum / −17.4 dBFS Balanced vs −19.6 dBFS input) and `AppSettingsTests.testMuteNeverSurvivesRelaunch`.
 - **Multi-channel capture scratch buffer overflow** in `Sources/CDSP/src/coreaudio_io.c` (A13): `cm_capture_create()` now allocates `CM_IO_SCRATCH_FRAMES * CM_IO_MAX_CAPTURE_CHANNELS` (8 ch) floats, stores explicit `scratch_cap`, validates negotiated/actual channel counts, and clamps callback frame counts to `scratch_cap / ch` on both capture and playback.

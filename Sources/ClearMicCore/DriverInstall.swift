@@ -7,9 +7,9 @@ public enum DriverInstall {
     public static let bundleName = "ClearMicVirtualMic.driver"
     public static let destinationDirectory = "/Library/Audio/Plug-Ins/HAL"
     public static let destinationPath = "/Library/Audio/Plug-Ins/HAL/ClearMicVirtualMic.driver"
-    public static let autoInstallOfferedKey = "clearmic.driverAutoInstallOffered"
     public static let defaultPrompt =
         "ClearMic wants to install its own virtual microphone driver (one-time; nothing is downloaded)."
+    public static let uninstallPrompt = "ClearMic wants to remove its virtual microphone driver."
 
     /// Candidate locations for ClearMic's driver bundle, in lookup priority order:
     ///   1. Embedded inside the app (`Contents/Resources/ClearMicVirtualMic.driver`).
@@ -66,14 +66,28 @@ public enum DriverInstall {
         let qDestDir = shellQuoted(destDir.isEmpty ? destinationDirectory : destDir)
         let qDest = shellQuoted(destinationPath)
         let qSrc = shellQuoted(sourcePath)
+        // `&&`, not `;`: a failed copy must not be reported as a successful install.
         return [
             "mkdir -p \(qDestDir)",
             "rm -rf \(qDest)",
             "ditto \(qSrc) \(qDest)",
             "chown -R root:wheel \(qDest)",
             "chmod -R go-w \(qDest)",
-            "killall coreaudiod || true",
-        ].joined(separator: "; ")
+            "{ killall coreaudiod || true; }",
+        ].joined(separator: " && ")
+    }
+
+    /// Removes only ClearMic's own driver bundle and restarts `coreaudiod`.
+    public static func uninstallShellCommand(destinationPath: String = DriverInstall.destinationPath) -> String {
+        "rm -rf \(shellQuoted(destinationPath)) && { killall coreaudiod || true; }"
+    }
+
+    public static func uninstallAppleScript() -> String {
+        adminAppleScript(command: uninstallShellCommand(), prompt: uninstallPrompt)
+    }
+
+    private static func adminAppleScript(command: String, prompt: String) -> String {
+        "do shell script \"\(appleScriptEscaped(command))\" with administrator privileges with prompt \"\(appleScriptEscaped(prompt))\""
     }
 
     /// Wraps `installShellCommand` in an AppleScript `do shell script ... with administrator privileges`
@@ -83,8 +97,8 @@ public enum DriverInstall {
         destinationPath: String = DriverInstall.destinationPath,
         prompt: String = DriverInstall.defaultPrompt
     ) -> String {
-        let cmd = installShellCommand(sourcePath: sourcePath, destinationPath: destinationPath)
-        return "do shell script \"\(appleScriptEscaped(cmd))\" with administrator privileges with prompt \"\(appleScriptEscaped(prompt))\""
+        adminAppleScript(command: installShellCommand(sourcePath: sourcePath, destinationPath: destinationPath),
+                         prompt: prompt)
     }
 
     /// True when `osascript`'s stderr indicates the user dismissed/cancelled the admin dialog.
@@ -96,9 +110,9 @@ public enum DriverInstall {
     public static func failureMessage(exitStatus: Int32, stderr: String) -> String {
         let trimmed = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
         if isUserCancellation(stderr: trimmed) {
-            return "Install was cancelled. Press Install Virtual Microphone to try again."
+            return "Cancelled. Nothing was changed."
         }
         let detail = trimmed.isEmpty ? "osascript exited \(exitStatus)" : trimmed
-        return "Could not install the virtual microphone: \(detail)"
+        return "The virtual microphone driver could not be changed: \(detail)"
     }
 }

@@ -71,8 +71,8 @@ Legend: ☐ pass / fail / blocked — fill in, attach Diagnostics text on failur
 - ☐ Type on the keyboard while talking: "Clicks cut" chip spikes during keystrokes; clicking sound
   in the output is clearly reduced (compare with Bypass on). Sibilants ("s", "sh", "t") stay crisp.
 - ☐ Mouse/trackpad clicks: reduced, not removed entirely (expected 3–4 dB at the click band).
-- ☐ Switch profiles Natural → Balanced → Maximum → Teaching: "Isolation strength" changes
-  (0.60 / 0.85 / 1.00 / 0.95); fan/background noise audibly decreases in that order; Teaching keeps
+- ☐ Switch Light → Balanced → Strong → Typing: Settings › amount changes
+  (0.60 / 0.85 / 1.00 / 0.95); fan/background noise audibly decreases in that order; Typing keeps
   typing quietest. Move the slider → "customised" appears; Reset restores the preset.
 - ☐ Toggles: Leveler off → output level fluctuates more; Bypass on → typing fully audible again,
   latency unchanged; Low Power on → "Low-power skips" counter in Diagnostics grows in silence.
@@ -81,21 +81,13 @@ Legend: ☐ pass / fail / blocked — fill in, attach Diagnostics text on failur
 - ☐ Microphone picker: switch to another input (USB mic) while stopped; Start uses it; the
   selected UID persists after relaunch (check Diagnostics "Microphone" line).
 
-## 5. Audio Test, Calibration, Diagnostics
+## 5. Test My Voice, Diagnostics, setup
 
-- ☐ Audio Test: Record 8 s of speech + typing (button disabled when not running); progress runs;
-  then Play Original / Play Enhanced are audible; ClearMic's live output is muted during playback
-  (status shows Muted); system output must not be a virtual device (check warning text).
-- ☐ Export Enhanced… writes a WAV only after choosing a location; it plays in QuickTime.
-- ☐ Closing the Audio Test discards the recording (reopen: no result shown) and unmutes.
-- ☐ Calibration: Start 3-second check → after ~3 s a headline + advice appear; Apply adjusts
-  Output Gain by the stated amount.
-- ☐ Diagnostics: Refresh updates counters; frames processed increases while running; Underruns 0,
-  Overruns 0 over a 5-minute session; Ring fill around 1200 frames; "Lock-free atomics: yes";
-  Copy puts the report on the clipboard; Save writes the chosen file; no audio content inside.
-- ☐ Settings window (⌘, isn't bound; use the button): Launch at login toggles and reflects in
-  System Settings › General › Login Items; reduce meter refresh lowers UI update rate; test length
-  picker persists.
+- ☐ Test My Voice: record, play Original and Cleaned; callers hear nothing while a version plays.
+- ☐ Save Cleaned… writes a WAV only where you choose.
+- ☐ Settings › Diagnostics… shows devices and counters; no audio, paths or user name.
+- ☐ Settings › Install… / Remove… adds and removes the virtual microphone; cancelling the password changes nothing.
+- ☐ Sleep and wake, unplug and replug the microphone, switch microphones while on: audio resumes.
 
 ## 6. Routing into call apps (choose **ClearMic Virtual Mic** as microphone in each)
 

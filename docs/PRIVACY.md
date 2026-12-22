@@ -28,7 +28,6 @@ Only user preferences in the app's own `UserDefaults` domain (`com.clearmic.Clea
 | `clearmic.bypass`, `clearmic.muted` | bypass and mute state |
 | `clearmic.hotkeyEnabled` | whether ⌃⌥⌘M mute hotkey is active |
 | `clearmic.testRecordingSeconds` | 3–20 s test length |
-| `clearmic.meterRefreshReduced` | low-refresh meters flag |
 | `clearmic.driverAutoInstallOffered` | set once after the first-launch admin prompt, so cancelling it is not re-asked every launch (the dashboard button still installs) |
 
 Nothing else is written: no logs, no audio, no database, no cookies, no caches. Uninstalling =

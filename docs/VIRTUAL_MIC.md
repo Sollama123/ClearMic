@@ -32,7 +32,7 @@ Scripts/uninstall-driver.sh   # removes it again, restarts coreaudiod
 Both prompt before doing anything and use `sudo` only for the copy, `chown root:wheel`, `chmod go-w`, and `killall coreaudiod`. `--yes` skips the prompt. In the packaged release folder the same steps are double-clickable scripts: **Install Virtual Mic.command** and **Uninstall Virtual Mic.command**.
 
 - ClearMic.app never downloads anything. The driver is embedded in the app bundle
-  (`Contents/Resources/ClearMicVirtualMic.driver`, added by `Scripts/build.sh`). On first launch —
+  (`Contents/Resources/ClearMicVirtualMic.driver`, added by `Scripts/build.sh`). When you press **Install…** —
   or whenever the device is missing and the app has not offered before — it copies the driver into
   `/Library/Audio/Plug-Ins/HAL`, `chown root:wheel`, `chmod go-w` and `killall coreaudiod` through
   the standard macOS administrator dialog (`osascript -e 'do shell script … with administrator

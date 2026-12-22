@@ -24,15 +24,12 @@ final class TestSession: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private var player: AVAudioPlayer?
     private var task: Task<Void, Never>?
-    private var tempFiles: [URL] = []
 
     static var capacitySeconds: Int { DSPEngineHandle.recordingCapacity / 48000 }
 
     func reset() {
         task?.cancel(); task = nil
         player?.stop(); player = nil
-        for url in tempFiles { try? FileManager.default.removeItem(at: url) }
-        tempFiles = []
         original = []
         processed = []
         progress = 0
@@ -81,17 +78,14 @@ final class TestSession: NSObject, ObservableObject, AVAudioPlayerDelegate {
         stopPlayback()
     }
 
-    enum Which: String { case original = "Original", processed = "Enhanced" }
+    enum Which: String { case original = "Original", processed = "Cleaned" }
 
     private func playNow(_ which: Which) {
         let samples = which == .original ? original : processed
         guard !samples.isEmpty else { return }
         let data = WAVEncoder.encodeNormalized(samples: samples, sampleRate: sampleRate)
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("clearmic-test-\(UUID().uuidString).wav")
         do {
-            try data.write(to: url, options: .atomic)
-            tempFiles.append(url)
-            let p = try AVAudioPlayer(contentsOf: url)
+            let p = try AVAudioPlayer(data: data)
             p.delegate = self
             p.prepareToPlay()
             player = p
@@ -167,20 +161,20 @@ private struct AudioTestContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("Audio Test", systemImage: "waveform.and.mic").font(.title3.bold())
+                Text("Test My Voice").font(.title3.weight(.semibold))
                 Spacer()
                 Button("Done") { stopAndClose() }
             }
             Divider()
 
             if model.controller.state != .running {
-                notice("Start ClearMic first, then record yourself speaking and typing.", tint: .orange)
+                notice("Turn ClearMic on first.", tint: .orange)
             }
             if model.devices.isDefaultOutputVirtual {
-                notice("Your system output is currently a virtual device. Set System Settings › Sound › Output to your speakers or headphones so you can hear the playback.", tint: .orange)
+                notice("Your Mac's sound output is a virtual device. Choose speakers or headphones in System Settings › Sound to hear the playback.", tint: .orange)
             }
 
-            Text("Record \(duration) seconds of yourself talking and typing. ClearMic keeps the recording in memory, plays both versions through your speakers, and mutes its own output while playing so the comparison can't feed back into the virtual microphone.")
+            Text("Talk and type for \(duration) seconds, then play both versions. Callers hear nothing while a version plays.")
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -208,11 +202,11 @@ private struct AudioTestContent: View {
 
                     Button("Play Original") { play(.original) }
                         .disabled(session.original.isEmpty)
-                    Button("Play Enhanced") { play(.processed) }
+                    Button("Play Cleaned") { play(.processed) }
                         .disabled(session.processed.isEmpty)
                     Spacer()
-                    Button("Export Original…") { session.export(.original) }.disabled(session.original.isEmpty)
-                    Button("Export Enhanced…") { session.export(.processed) }.disabled(session.processed.isEmpty)
+                    Button("Save Original…") { session.export(.original) }.disabled(session.original.isEmpty)
+                    Button("Save Cleaned…") { session.export(.processed) }.disabled(session.processed.isEmpty)
                 }
                 .controlSize(.regular)
             }
@@ -221,30 +215,20 @@ private struct AudioTestContent: View {
             if case .failed(let message) = session.phase { notice(message, tint: .red) }
 
             if !session.original.isEmpty, !session.processed.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Result").font(.headline)
-                    Text("Recorded \(String(format: "%.1f", Double(session.processed.count) / 48000.0)) s · \(session.original.count) original / \(session.processed.count) enhanced samples at 48 kHz")
-                        .font(.caption).foregroundStyle(.secondary)
-                    HStack(spacing: 16) {
-                        summaryColumn("Original", session.original, tint: .secondary)
-                        summaryColumn("Enhanced", session.processed, tint: .accentColor)
-                    }
-                }
                 ScopeView(input: session.original, output: session.processed)
                     .frame(height: 70)
             }
 
             if case .playing(let label) = session.phase {
-                notice("Playing \(label). ClearMic's live output is muted while playback runs.", tint: .accentColor)
+                notice("Playing \(label.lowercased()) version.", tint: .accentColor)
             }
 
             Spacer(minLength: 0)
-            Text("The recording lives only in RAM and is discarded when this window closes. Export writes a 16-bit WAV only if you ask for one.")
+            Text("The recording stays in memory and is discarded when you close this. It is saved only if you export it.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(20)
-        .frame(width: 600, height: 430)
-        .onAppear { model.log("Audio Test opened") }
+        .frame(width: 600, height: 340)
         .onDisappear {
             restoreAutoMute()
             session.reset()
@@ -281,17 +265,6 @@ private struct AudioTestContent: View {
         }
         .padding(9)
         .background(RoundedRectangle(cornerRadius: 8).fill(tint.opacity(0.1)))
-    }
-
-    private func summaryColumn(_ title: String, _ samples: [Float], tint: Color) -> some View {
-        let peak = samples.reduce(Float(0)) { max($0, abs($1)) }
-        let rms = sqrt(samples.reduce(Double(0)) { $0 + Double($1) * Double($1) } / Double(max(samples.count, 1)))
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(tint)
-            Text(String(format: "RMS %.1f dBFS · peak %.1f dBFS",
-                        rms > 0 ? 20 * log10(rms) : -120, peak > 0 ? 20 * log10(Double(peak)) : -120))
-                .font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
-        }
     }
 
     private func play(_ which: TestSession.Which) {

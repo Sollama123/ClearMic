@@ -45,6 +45,7 @@ public final class CoreAudioBackend: AudioBackend {
     public init() {}
 
     public func start(engineHandle: DSPEngineHandle, microphone: AudioDeviceInfo, virtualOutput: AudioDeviceInfo) throws -> RunningEngine {
+        let config = ProcessingConfig(engineHandle.requestedConfig)
         var capture: OpaquePointer?
         let capStatus = cm_capture_create(&capture, microphone.id)
         guard capStatus == CM_OK, let capture else {
@@ -53,7 +54,7 @@ public final class CoreAudioBackend: AudioBackend {
         let engine = RunningCoreAudioEngine(handle: engineHandle, capture: capture)
         do {
             try engine.openOutput(deviceID: virtualOutput.id)
-            try engine.start()
+            try engine.start(config: config)
         } catch {
             engine.stop()
             throw error
@@ -63,7 +64,7 @@ public final class CoreAudioBackend: AudioBackend {
 }
 
 public final class RunningCoreAudioEngine: RunningEngine {
-    private let handle: DSPEngineHandle
+    private var handle: DSPEngineHandle
     private var capture: OpaquePointer?
     private var playback: OpaquePointer?
     private var stopped = false
@@ -85,13 +86,21 @@ public final class RunningCoreAudioEngine: RunningEngine {
         cm_playback_attach_engine(pb, handle.raw)
     }
 
-    func start() throws {
+    func start(config: ProcessingConfig) throws {
         guard let capture else { throw BackendError.captureFailed("capture not created") }
         guard let playback else { throw BackendError.virtualOutputUnavailable }
         // Engine must know the real device rates before the first callback is processed.
         let capRate = cm_capture_sample_rate(capture)
         let outRate = cm_playback_sample_rate(playback)
         guard capRate > 0, outRate > 0 else { throw BackendError.captureFailed("invalid device sample rate") }
+        // The device list can lag the hardware (Bluetooth microphones change rate when
+        // opened): build the engine for the rates the units actually report.
+        if capRate != handle.captureRate || outRate != handle.outputRate {
+            let fresh = try DSPEngineHandle(captureRate: capRate, outputRate: outRate, config: config)
+            cm_capture_attach_engine(capture, fresh.raw)
+            cm_playback_attach_engine(playback, fresh.raw)
+            handle = fresh
+        }
         let stCap = cm_capture_start(capture)
         guard stCap == CM_OK else { throw BackendError.captureFailed(String(cString: cm_status_description(stCap))) }
         let stOut = cm_playback_start(playback)
@@ -124,8 +133,8 @@ public final class RunningCoreAudioEngine: RunningEngine {
         playback = nil
         lock.unlock()
         // Order matters: stop callbacks before destroying anything, capture first.
-        if let cap { _ = cm_capture_stop(cap); _ = cm_capture_stop(cap) }
-        if let pb { _ = cm_playback_stop(pb); _ = cm_playback_stop(pb) }
+        if let cap { _ = cm_capture_stop(cap) }
+        if let pb { _ = cm_playback_stop(pb) }
         if let cap { cm_capture_destroy(cap) }
         if let pb { cm_playback_destroy(pb) }
     }

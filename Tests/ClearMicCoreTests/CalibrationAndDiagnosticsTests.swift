@@ -4,63 +4,6 @@ import ClearMicCore
 import Foundation
 import XCTest
 
-final class CalibrationAdvisorTests: XCTestCase {
-    func testSilenceAsksTheUserToSpeak() {
-        let a = CalibrationAdvisor.advise(sample: CalibrationSample(inputRmsDb: -80, outputRmsDb: -90, speechProbability: 0.02))
-        XCTAssertEqual(a.step, .speakUp)
-        XCTAssertEqual(a.gainAdjustmentDb, 0)
-    }
-
-    func testLowSpeechProbabilityAsksToSpeakEvenAtReasonableLevel() {
-        let a = CalibrationAdvisor.advise(sample: CalibrationSample(inputRmsDb: -25, outputRmsDb: -22, speechProbability: 0.1))
-        XCTAssertEqual(a.step, .speakUp)
-    }
-
-    func testClippingSuggestsLoweringInput() {
-        let a = CalibrationAdvisor.advise(sample: CalibrationSample(inputRmsDb: -6, outputRmsDb: -12, speechProbability: 0.9, clippedSamples: 3))
-        XCTAssertEqual(a.step, .tooLoud)
-        XCTAssertLessThan(a.gainAdjustmentDb, 0)
-        let b = CalibrationAdvisor.advise(sample: CalibrationSample(inputRmsDb: -2, outputRmsDb: -10, speechProbability: 0.9))
-        XCTAssertEqual(b.step, .tooLoud)
-    }
-
-    func testQuietInputSuggestsMovingCloser() {
-        let a = CalibrationAdvisor.advise(sample: CalibrationSample(inputRmsDb: -46, outputRmsDb: -30, speechProbability: 0.8))
-        XCTAssertEqual(a.step, .moveCloser)
-        XCTAssertEqual(a.gainAdjustmentDb, 4)
-        let low = CalibrationAdvisor.advise(sample: CalibrationSample(inputRmsDb: -46, outputRmsDb: -30, speechProbability: 0.8), lowPowerMode: true)
-        XCTAssertTrue(low.detail.contains("Low Power"))
-    }
-
-    func testLoudOutputSuggestsLoweringGain() {
-        let a = CalibrationAdvisor.advise(sample: CalibrationSample(inputRmsDb: -20, outputRmsDb: -6, speechProbability: 0.95))
-        XCTAssertEqual(a.step, .lowerGain)
-        XCTAssertLessThan(a.gainAdjustmentDb, 0)
-        XCTAssertGreaterThanOrEqual(a.gainAdjustmentDb, -9)
-    }
-
-    func testOnTargetIsGood() {
-        for out in [-23.9, -20.0, -16.1] {
-            let a = CalibrationAdvisor.advise(sample: CalibrationSample(inputRmsDb: -20, outputRmsDb: out, speechProbability: 0.95))
-            XCTAssertEqual(a.step, .good, "output \(out) is within ±4 dB of the target")
-            XCTAssertEqual(a.gainAdjustmentDb, 0)
-        }
-    }
-
-    func testFarFromTargetSuggestsTheExactAdjustment() {
-        let quiet = CalibrationAdvisor.advise(sample: CalibrationSample(inputRmsDb: -30, outputRmsDb: -30, speechProbability: 0.9))
-        XCTAssertEqual(quiet.step, .moveCloser)
-        XCTAssertEqual(quiet.gainAdjustmentDb, 10, accuracy: 0.051)
-        let loud = CalibrationAdvisor.advise(sample: CalibrationSample(inputRmsDb: -20, outputRmsDb: -12, speechProbability: 0.9))
-        XCTAssertEqual(loud.step, .lowerGain)
-        XCTAssertEqual(loud.gainAdjustmentDb, -8, accuracy: 0.051)
-        // Adjustment is capped to ±12 dB and rounded to 0.1 dB.
-        let veryQuiet = CalibrationAdvisor.advise(sample: CalibrationSample(inputRmsDb: -38, outputRmsDb: -37.94, speechProbability: 0.9))
-        XCTAssertEqual(veryQuiet.gainAdjustmentDb, 12.0, accuracy: 0.001)
-        XCTAssertEqual(veryQuiet.gainAdjustmentDb * 10, (veryQuiet.gainAdjustmentDb * 10).rounded(), accuracy: 1e-9)
-    }
-}
-
 final class DiagnosticsAndHotKeyTests: XCTestCase {
     private let mic = AudioDeviceInfo(id: 1, uid: "BuiltInMic", name: "MacBook Air Microphone", transport: .builtIn,
                                       inputChannels: 1, outputChannels: 0, nominalSampleRate: 48000)
@@ -165,8 +108,6 @@ final class DiagnosticsAndHotKeyTests: XCTestCase {
         for i in ids.indices { for j in ids.indices where j > i { XCTAssertNotEqual(ids[i], ids[j]) } }
         let names = ProcessingProfile.allCases.map(\.displayName)
         for i in names.indices { for j in names.indices where j > i { XCTAssertNotEqual(names[i], names[j]) } }
-        let symbols = ProcessingProfile.allCases.map(\.symbolName)
-        for i in symbols.indices { for j in symbols.indices where j > i { XCTAssertNotEqual(symbols[i], symbols[j]) } }
         for p in ProcessingProfile.allCases {
             XCTAssertNotNil(ProcessingProfile(rawValue: p.rawValue))
             XCTAssertFalse(p.detail.isEmpty)

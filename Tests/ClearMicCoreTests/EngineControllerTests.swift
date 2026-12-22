@@ -102,7 +102,7 @@ final class EngineControllerTests: XCTestCase {
 
     /// Lets the controller's lifecycle task(s) run on the main actor.
     private func settle(_ ticks: Int = 20) async {
-        for _ in 0..<ticks { await Task.yield() }
+        try? await Task.sleep(nanoseconds: UInt64(ticks) * 2_000_000)
     }
 
     func testStartRunsAndRecordsTheChosenMicrophone() async {
@@ -170,7 +170,7 @@ final class EngineControllerTests: XCTestCase {
         XCTAssertEqual(DiagnosticsFormatter.describe(.missingVirtualMicrophone), "Virtual microphone not installed")
     }
 
-    func testMissingSavedMicrophoneWaitsAndRetriesThenFails() async {
+    func testMissingSavedMicrophoneRetriesThenResumesWhenReplugged() async {
         let h = makeHarness(devices: [mic(), blackHole()])
         h.settings.microphoneUID = "USB-Mic-That-Is-Gone"
         let policy = ReconnectPolicy(maxAttempts: 3, baseDelay: 0.01, maxDelay: 0.02)
@@ -180,10 +180,13 @@ final class EngineControllerTests: XCTestCase {
         XCTAssertTrue(h.backend.calls.isEmpty, "no fallback to another microphone is allowed")
         XCTAssertEqual(h.controller.reconnectAttempts, 3)
         XCTAssertEqual(h.sleeps.delays.map { Int(($0 * 1000).rounded()) }, [10, 20, 20])
-        guard case .failed(let message) = h.controller.state else {
-            return XCTFail("expected .failed after exhausted retries, got \(h.controller.state)")
+        guard case .waitingForDevice = h.controller.state else {
+            return XCTFail("expected to keep waiting, got \(h.controller.state)")
         }
-        XCTAssertTrue(message.contains("still unavailable"), message)
+        h.devices.value = [mic("USB-Mic-That-Is-Gone", id: 9), blackHole()]
+        h.controller.handleDevicesChanged()
+        await settle(50)
+        XCTAssertEqual(h.controller.state, .running)
     }
 
     func testReconnectSucceedsWhenTheMicrophoneComesBack() async {
@@ -255,7 +258,7 @@ final class EngineControllerTests: XCTestCase {
         h4.controller.start()
         await settle(200)
         XCTAssertGreaterThanOrEqual(h4.backend.calls.count, 2, "mic-unavailable must trigger retries")
-        guard case .failed = h4.controller.state else { return XCTFail("expected failed after retries, got \(h4.controller.state)") }
+        guard case .waitingForDevice = h4.controller.state else { return XCTFail("expected to keep waiting, got \(h4.controller.state)") }
     }
 
     func testEngineHandleFailureIsReported() async {
@@ -287,8 +290,7 @@ final class EngineControllerTests: XCTestCase {
         h.controller.start()
         await settle()
         guard let first = h.backend.created.first else { return XCTFail("no engine") }
-        first.metricsValue.captureRate = 44100 // engine reports a different rate than the device now
-        h.devices.value = [mic(rate: 48000), blackHole()]
+        h.devices.value = [mic(rate: 44100), blackHole()]
         h.controller.handleDevicesChanged()
         await settle(50)
         XCTAssertEqual(first.stopCount, 1, "rate change requires stopping the old graph")
@@ -324,15 +326,15 @@ final class EngineControllerTests: XCTestCase {
         XCTAssertNotEqual(h.controller.state, .running)
     }
 
-    func testHandleWakeIsANoOpWhenEverythingIsStillPresent() async {
+    func testHandleWakeReopensTheDevices() async {
         let h = makeHarness()
         h.controller.start()
         await settle()
         guard let first = h.backend.created.first else { return XCTFail("no engine") }
         h.controller.handleWake()
         await settle()
-        XCTAssertEqual(first.stopCount, 0)
-        XCTAssertEqual(h.backend.calls.count, 1)
+        XCTAssertEqual(first.stopCount, 1)
+        XCTAssertEqual(h.backend.calls.count, 2)
         XCTAssertEqual(h.controller.state, .running)
     }
 
@@ -373,6 +375,28 @@ final class EngineControllerTests: XCTestCase {
         h2.controller.handleWake()
         await settle(30)
         XCTAssertEqual(h2.controller.state, .running)
+    }
+
+    func testSameDeviceUnderANewIDReopensTheEngine() async {
+        let h = makeHarness()
+        h.controller.start()
+        await settle()
+        h.devices.value = [mic(id: 42), blackHole()]
+        h.controller.handleDevicesChanged()
+        await settle()
+        XCTAssertEqual(h.backend.created.first?.stopCount, 1)
+        XCTAssertEqual(h.backend.calls.last?.microphone.id, 42)
+        XCTAssertEqual(h.controller.state, .running)
+    }
+
+    func testChoosingAnotherMicrophoneWhileRunningSwitchesToIt() async {
+        let h = makeHarness(devices: [mic(), mic("USB", id: 2), blackHole()])
+        h.controller.start()
+        await settle()
+        h.settings.microphoneUID = "USB"
+        await settle()
+        XCTAssertEqual(h.backend.calls.map(\.microphone.uid), ["BuiltInMic", "USB"])
+        XCTAssertEqual(h.backend.created.first?.stopCount, 1)
     }
 
     func testToggleAndRefreshMetrics() async {

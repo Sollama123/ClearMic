@@ -11,7 +11,7 @@ body:
     attributes:
       label: ClearMic version
       description: From the dashboard header or Diagnostics ("App: ClearMic ...")
-      placeholder: 0.3.0-beta.1 (1)
+      placeholder: 0.4.0-beta.1 (1)
     validations:
       required: true
   - type: input

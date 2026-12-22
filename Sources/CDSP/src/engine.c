@@ -82,16 +82,16 @@ typedef struct {
 static const cm_preset_def kPresets[CM_PROFILE_COUNT] = {
     /* Natural: light touch. Gentle RNNoise blend, shallow gate (-6 dB), light transient
      * suppression, no leveler, 75 Hz HPF. Preserves room tone and quiet detail. */
-    {"Natural", "natural", 0.60f, 8.0f, 1, -6.0f, 0.45f, 220.0f, 75.0f, 0, -20.0f, 6.0f, 1, 0, 0.0f},
+    {"Light", "natural", 0.60f, 8.0f, 1, -6.0f, 0.45f, 220.0f, 75.0f, 0, -20.0f, 6.0f, 1, 0, 0.0f},
     /* Balanced (default): 0.85 wet, -14 dB gate, 160 ms hold, 12 dB transient suppression,
      * mild leveler (+9 dB max boost), 85 Hz HPF. */
     {"Balanced", "balanced", 0.85f, 12.0f, 1, -14.0f, 0.40f, 160.0f, 85.0f, 1, -20.0f, 9.0f, 1, 0, 0.0f},
     /* Maximum: full RNNoise, -24 dB gate, 120 ms hold, 16 dB transient suppression,
      * leveler (+12 dB max boost), 95 Hz HPF. */
-    {"Maximum", "maximum", 1.00f, 16.0f, 1, -24.0f, 0.40f, 120.0f, 95.0f, 1, -19.0f, 12.0f, 1, 0, 0.0f},
+    {"Strong", "maximum", 1.00f, 16.0f, 1, -24.0f, 0.40f, 120.0f, 95.0f, 1, -19.0f, 12.0f, 1, 0, 0.0f},
     /* Teaching: typing-while-speaking priority. Strongest transient suppression (20 dB),
      * -18 dB gate, 180 ms hold, leveler (+10 dB), 100 Hz HPF. */
-    {"Teaching", "teaching", 0.95f, 20.0f, 1, -18.0f, 0.40f, 180.0f, 100.0f, 1, -20.0f, 10.0f, 1, 0, 0.0f},
+    {"Typing", "teaching", 0.95f, 20.0f, 1, -18.0f, 0.40f, 180.0f, 100.0f, 1, -20.0f, 10.0f, 1, 0, 0.0f},
     /* Low Power: skips neural inference on near-silent frames (< -62 dBFS), leveler off,
      * 10 dB transient suppression, 0.75 wet, -10 dB gate. */
     {"Low Power", "low_power", 0.75f, 10.0f, 1, -10.0f, 0.40f, 160.0f, 85.0f, 0, -20.0f, 6.0f, 1, 1, 0.0f},
@@ -552,6 +552,8 @@ static void cm_engine_process_frame(cm_engine *e) {
 
         if (skip_inference) {
             memset(work, 0, sizeof(float) * (size_t)N);
+            /* Otherwise audio from before the pause replays on resume. */
+            memset(e->dry_line, 0, sizeof(float) * CM_RNNOISE_DELAY_SAMPLES);
             e->prob_raw = 0.0f;
             e->prob_s += (0.0f - e->prob_s) * 0.33f;
             atomic_fetch_add_explicit(&e->m_skips, 1, memory_order_relaxed);
@@ -833,26 +835,33 @@ size_t cm_engine_render(cm_engine *e, float *out, size_t frames, int32_t channel
      * frames. Emit silence until the ring has filled to the target, then start playing.
      * This keeps the steady-state occupancy at the target from the first sample on
      * (no slow occupancy ramp, no startup underruns). */
+    /* 48 kHz frames one callback consumes (more than `frames` when the output runs below
+     * 48 kHz). A block larger than the configured ring target raises the target, or the
+     * drift controller would steer the ring into a permanent underrun. */
+    const double step = cm_resampler_step(e->rs_out);
+    const uint32_t need48 = (uint32_t)ceil((double)frames * step);
+    const uint32_t target = need48 + CM_FRAME_SIZE > e->ring_target ? need48 + CM_FRAME_SIZE : e->ring_target;
+
     if (e->priming) {
         /* The capture side delivers complete 480-frame blocks in bursts, so the ring
          * occupancy saws around its mean (amplitude up to ~1.5 blocks for 512-frame
          * capture callbacks). Prime one extra block above the target so the first
          * trough stays comfortably clear of an underrun. */
-        if (cm_ring_available_read(e->ring) < e->ring_target + 384u) {
+        if (cm_ring_available_read(e->ring) < target + 384u) {
             cm_render_zero(e, out, frames, channels);
             return 0;
         }
         e->priming = 0;
-        e->occ_smooth = (double)e->ring_target;
+        e->occ_smooth = (double)target;
     }
 
     /* Overrun recovery: if the producer got far ahead (e.g. the playback device stalled),
      * drop old frames from the consumer side until occupancy is back near the target. */
     {
         uint32_t avail = cm_ring_available_read(e->ring);
-        uint32_t high = e->ring_target * 4u + 2048u;
+        uint32_t high = target * 4u + 2048u;
         if (avail > high) {
-            uint32_t drop = avail - (e->ring_target * 2u);
+            uint32_t drop = avail - (target * 2u);
             uint32_t got = cm_ring_read(e->ring, e->render_tmp, drop > CM_RENDER_SEG ? CM_RENDER_SEG : drop);
             if (got > 0) {
                 atomic_fetch_add_explicit(&e->m_dropped, (uint64_t)got, memory_order_relaxed);
@@ -864,16 +873,18 @@ size_t cm_engine_render(cm_engine *e, float *out, size_t frames, int32_t channel
 
     size_t out_index = 0;
     size_t audio_frames = 0;
+    /* Keep one segment's input within the scratch buffer at any output rate. */
+    const size_t max_seg = (size_t)((double)(CM_RENDER_SEG - 64) / (step > 1.0 ? step : 1.0));
     while (out_index < frames) {
         size_t seg = frames - out_index;
-        if (seg > CM_RENDER_SEG) seg = CM_RENDER_SEG;
+        if (seg > max_seg) seg = max_seg;
 
         /* Top up the resampler FIFO from the ring to exactly what this segment needs
          * plus the resampler's 31-sample look-ahead (and a small margin), so the FIFO
          * neither starves nor accumulates latency. */
         {
             size_t fifo_avail = cm_resampler_fifo_available(e->rs_out);
-            size_t need_total = seg + 40;
+            size_t need_total = (size_t)ceil((double)seg * step) + 40;
             if (fifo_avail < need_total) {
                 size_t want = need_total - fifo_avail;
                 size_t space = cm_resampler_fifo_space(e->rs_out);
@@ -895,6 +906,9 @@ size_t cm_engine_render(cm_engine *e, float *out, size_t frames, int32_t channel
                 e->in_underrun = 1;
                 atomic_fetch_add_explicit(&e->m_underrun_events, 1u, memory_order_relaxed);
             }
+            /* Rebuild the safety margin before playing again; drift control alone takes
+             * many seconds and every burst in between would click. */
+            e->priming = 1;
             size_t f = got_out < (size_t)CM_UNDERRUN_FADE_OUT ? got_out : (size_t)CM_UNDERRUN_FADE_OUT;
             for (size_t k = 0; k < f; k++) {
                 float g = 1.0f - (float)(k + 1) / (float)f;
@@ -939,11 +953,11 @@ size_t cm_engine_render(cm_engine *e, float *out, size_t frames, int32_t channel
      * blocks in bursts; a 1 s smoothing filter keeps that saw out of the pitch correction. */
     if (!e->in_underrun) {
         double occ = (double)cm_ring_available_read(e->ring) +
-                     (double)cm_resampler_fifo_available(e->rs_out) + 0.5 * (double)frames;
+                     (double)cm_resampler_fifo_available(e->rs_out) + 0.5 * (double)frames * step;
         double alpha = (double)frames / (double)CM_INTERNAL_RATE;
         if (alpha > 0.5) alpha = 0.5;
         e->occ_smooth += (occ - e->occ_smooth) * alpha;
-        double err = e->occ_smooth - (double)e->ring_target;
+        double err = e->occ_smooth - (double)target;
         double ppm = e->drift_enabled ? err * 1e6 / (2.0 * (double)CM_INTERNAL_RATE) : 0.0;
         ppm = cm_clampd(ppm, -1500.0, 1500.0);
         e->drift_ppm = ppm;

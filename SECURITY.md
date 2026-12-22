@@ -4,7 +4,7 @@
 
 | Version | Supported |
 |---|---|
-| 0.3.0-beta.1 | yes (beta, best effort) |
+| 0.4.0-beta.1 | yes (beta, best effort) |
 
 ## Reporting a vulnerability
 

@@ -88,7 +88,7 @@ public enum DiagnosticsFormatter {
 
 public enum SystemInfo {
     public static var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.3.0-beta.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.4.0-beta.1"
     }
     public static var build: String {
         Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "dev"

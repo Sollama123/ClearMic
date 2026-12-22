@@ -112,10 +112,13 @@ public final class EngineController: ObservableObject {
         case .running:
             // Restart when a device vanished, came back under a new ID (replug, coreaudiod
             // restart: the old units would stay silent) or changed its sample rate.
-            if let devices = resolveCurrentDevices(), let open = runningDevices,
+            // Rates are compared with what the engine actually runs at, not with what the list
+            // said before opening: a Bluetooth microphone that changes rate when opened would
+            // otherwise be reopened again.
+            if let devices = resolveCurrentDevices(), let open = runningDevices, let m = running?.metrics(),
                devices.0.id == open.mic.id, devices.1.id == open.output.id,
-               devices.0.nominalSampleRate == open.mic.nominalSampleRate,
-               devices.1.nominalSampleRate == open.output.nominalSampleRate {
+               abs(m.captureRate - devices.0.nominalSampleRate) <= 1,
+               abs(m.outputRate - devices.1.nominalSampleRate) <= 1 {
                 running?.updateConfig(settings.effectiveConfig)
             } else {
                 restart()
@@ -130,7 +133,11 @@ public final class EngineController: ObservableObject {
     /// Hot-applies settings changes to the running engine (no restart, no glitch). Choosing
     /// another microphone is the one change that reopens the devices.
     public func applySettings() {
-        guard let running else { return }
+        guard let running else {
+            // Choosing another microphone ends the wait for the missing one.
+            if case .waitingForDevice = state, resolveCurrentDevices() != nil { start() }
+            return
+        }
         if let uid = settings.microphoneUID, let open = runningDevices, uid != open.mic.uid {
             restart()
         } else {

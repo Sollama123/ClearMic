@@ -108,9 +108,9 @@ Source: `Sources/CDSP/src/dsp_stages.c`, `cm_transient_state` in `cm_internal.h`
 
 ## 7. App (`App/ClearMicApp`)
 
-- `ClearMicApp` — `@main`: main `WindowGroup` (540×716 dashboard), `Window("ClearMic Settings")`, `MenuBarExtra` (icon changes with state, `.window` style popover), Engine menu commands (Start/Stop ⌘⇧R, Mute ⌘⇧M).
+- `ClearMicApp` — `@main`: one main `Window`, `Window("ClearMic Settings")`, `MenuBarExtra` (icon changes with state, `.window` style popover), Microphone menu commands (on/off ⌘⇧R, Mute ⌘⇧M).
 - `AppModel` (@MainActor ObservableObject) — owns `AppSettings`, `AudioDeviceManager`, `EngineController`, `HotKeyManager`, `MeterStore`; wires device-change/wake/terminate notifications, requests microphone permission via `AVCaptureDevice`, logs events, builds the diagnostics report, exposes `virtualOutput`/`isOwnVirtualMic`.
-- `MeterStore` — 20 Hz (5 Hz when reduced) polling task on the main actor: metrics + scope copies (720 frames). Polling only; the audio thread never calls Swift.
+- `MeterStore` — polls level metrics about 15 times a second, only while a window is on screen. The audio thread never calls Swift.
 - Views: `DashboardView` (on/off, setup and error notices, microphone, strength, level bars, call-app hint), `CallAppHelpView`, `MenuBarView`, `SettingsView`, `AudioTestView` + `TestSession` (records in memory, plays original and cleaned, mutes ClearMic during playback, exports only via a save panel), `DiagnosticsView`, `MeterViews`.
 - No networking frameworks are linked or imported anywhere in the app (`AppKit`, `SwiftUI`, `AVFoundation`, `Combine`, `ClearMicCore` only). The "Install BlackHole" link was removed in favour of the bundled own driver.
 

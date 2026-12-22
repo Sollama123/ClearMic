@@ -31,11 +31,9 @@ Legend: ☐ pass / fail / blocked — fill in, attach Diagnostics text on failur
 > lists ClearMic Virtual Mic and `swift Scripts/live-loopback-check.swift` printed `LOOPBACK OK`.
 > Still to repeat on other macOS versions / Intel Macs, and for the uninstall/reinstall line.
 
-- ☐ Fresh launch with the driver absent: ClearMic shows the macOS admin dialog
-  ("ClearMic wants to install its own virtual microphone driver…"); entering the password copies
-  the bundled driver, restarts `coreaudiod`, the banner clears and the dashboard starts (or shows
-  "Enhancing"). Cancelling it shows the banner with **Install Virtual Microphone…** / **How…** /
-  **Check Again** and changes nothing.
+- ☐ Fresh launch with the driver absent: no admin dialog appears by itself; the window explains the
+  driver and offers **Install…**. Entering the password copies the bundled driver, restarts
+  `coreaudiod`, the notice clears and ClearMic turns on. Cancelling changes nothing.
 - ☐ `Scripts/install-driver.sh` (or double-click **Install Virtual Mic.command**) — same result by
   hand; prompts, asks for admin password, prints "Installed: /Library/Audio/Plug-Ins/HAL/ClearMicVirtualMic.driver".
 - ☐ `ls -la /Library/Audio/Plug-Ins/HAL/ClearMicVirtualMic.driver/Contents/MacOS/` shows
@@ -56,19 +54,18 @@ Legend: ☐ pass / fail / blocked — fill in, attach Diagnostics text on failur
   to reset). **No setup wizard appears** — the dashboard is shown immediately.
 - ☐ If microphone access was never decided, macOS shows its TCC prompt with the
   `NSMicrophoneUsageDescription` text right away; choosing Allow starts the engine.
-- ☐ If the driver is installed, the routing row reads "ClearMic Virtual Mic → virtual mic" and
-  the engine starts; if not, the banner says the virtual microphone is not installed yet with
-  **How…** / **Check Again** buttons (no blocking sheet).
-- ☐ Deny path: deny in the TCC prompt → banner offers "Open System Settings"; Start shows
-  "Needs permission", never "Enhancing".
-- ☐ Dashboard: status pill "Enhancing", glyph in menu bar is the waveform, hotkey ⌃⌥⌘M toggles
-  Mute (pill "Muted", menu bar mic.slash) — also from another app in front.
+- ☐ If the driver is installed, ClearMic turns on by itself; if not, the window shows the install
+  notice with **Install…** / **Check Again** (no blocking sheet).
+- ☐ Deny path: deny in the TCC prompt → the notice offers "Open System Settings" and the switch is
+  disabled; after allowing there and returning, ClearMic turns on.
+- ☐ On: the window says "ClearMic is on", the menu bar shows the waveform, ⌃⌥⌘M toggles Mute
+  (window "Muted", menu bar mic.slash) — also from another app in front.
 
 ## 4. Live behaviour (Dashboard)
 
 - ☐ Speak: Input/Output meters move, scope shows both traces, Speech % rises above ~70 % while
   talking and falls in pauses. Gate chip reads "open" while speaking.
-- ☐ Type on the keyboard while talking: "Clicks cut" chip spikes during keystrokes; clicking sound
+- ☐ Type on the keyboard while talking: clicking sound
   in the output is clearly reduced (compare with Bypass on). Sibilants ("s", "sh", "t") stay crisp.
 - ☐ Mouse/trackpad clicks: reduced, not removed entirely (expected 3–4 dB at the click band).
 - ☐ Switch Light → Balanced → Strong → Typing: Settings › amount changes

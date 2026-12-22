@@ -152,8 +152,12 @@ final class AppModel: ObservableObject {
     }
 
     func removeVirtualMic() async {
+        let wasOn = controller.state.isOnOrStarting
         stop()
-        guard await runAdminScript(DriverInstall.uninstallAppleScript(), label: "removal") else { return }
+        guard await runAdminScript(DriverInstall.uninstallAppleScript(), label: "removal") else {
+            if wasOn { start() }   // cancelled or failed: nothing changed
+            return
+        }
         try? await Task.sleep(nanoseconds: 1_000_000_000)
         recheckDevices()
     }

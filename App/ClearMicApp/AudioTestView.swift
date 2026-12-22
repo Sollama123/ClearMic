@@ -51,13 +51,15 @@ final class TestSession: NSObject, ObservableObject, AVAudioPlayerDelegate {
         engine.recordingClear()
         engine.recordingStart()
         let target = seconds * 48000
+        // The engine is replaced if devices change mid-recording; never wait for it forever.
+        let deadline = Date().addingTimeInterval(Double(seconds) + 3)
         task = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 80_000_000)
                 guard let self, !Task.isCancelled else { return }
                 let frames = engine.recordingFrames
                 self.progress = min(1, Double(frames) / Double(target))
-                if frames >= target { break }
+                if frames >= target || Date() > deadline { break }
             }
             guard let self, !Task.isCancelled else { return }
             engine.recordingStop()
@@ -65,7 +67,7 @@ final class TestSession: NSObject, ObservableObject, AVAudioPlayerDelegate {
             self.original = copy.original
             self.processed = copy.processed
             if copy.processed.isEmpty {
-                self.phase = .failed("No audio was recorded. Check that ClearMic is enhancing a microphone, then try again.")
+                self.phase = .failed("No audio was recorded. Check that ClearMic is on, then try again.")
             } else {
                 self.phase = .ready
             }
@@ -189,7 +191,7 @@ private struct AudioTestContent: View {
                 HStack(spacing: 8) {
                     Button {
                         guard let engine = model.controller.activeEngine else {
-                            outputWarning = "ClearMic is not running. Press Start on the main window first."
+                            outputWarning = "Turn ClearMic on first."
                             return
                         }
                         outputWarning = nil

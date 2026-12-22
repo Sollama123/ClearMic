@@ -84,5 +84,9 @@ extension EngineState {
         }
     }
 
-    var isOnOrStarting: Bool { self == .running || self == .starting }
+    /// Waiting counts as on: ClearMic resumes by itself, so the switch must be able to stop it.
+    var isOnOrStarting: Bool {
+        if case .waitingForDevice = self { return true }
+        return self == .running || self == .starting
+    }
 }

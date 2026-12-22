@@ -21,6 +21,8 @@ All notable changes to ClearMic. Format loosely follows Keep a Changelog; versio
 - Choosing another microphone while running now switches to it.
 - A Bluetooth microphone that changes sample rate when opened is handled.
 - A failed driver copy was reported as success.
+- While waiting for a disconnected microphone the switch now stays on, so you can turn it off; choosing another microphone ends the wait.
+- A cancelled driver removal turns ClearMic back on; a voice test no longer hangs if devices change while recording.
 - A missing microphone now keeps being waited for instead of ending in an error.
 
 ### Fixed

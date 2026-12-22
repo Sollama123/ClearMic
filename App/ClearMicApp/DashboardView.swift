@@ -39,7 +39,7 @@ struct DashboardView: View {
         .padding(20)
         .frame(width: 440)
         .fixedSize(horizontal: false, vertical: true)
-        .sheet(isPresented: $showCallHelp) { CallAppHelpView { showCallHelp = false } }
+        .sheet(isPresented: $showCallHelp) { CallAppHelpView(deviceName: model.virtualOutput?.name ?? "ClearMic Virtual Mic") { showCallHelp = false } }
     }
 
     private var header: some View {
@@ -59,6 +59,7 @@ struct DashboardView: View {
         switch state {
         case .running: return settings.muted ? "Muted" : settings.bypass ? "On, not filtering" : "ClearMic is on"
         case .starting: return "Starting…"
+        case .waitingForDevice: return "Waiting for your microphone"
         default: return "ClearMic is off"
         }
     }
@@ -206,6 +207,7 @@ struct Notice<Actions: View>: View {
 }
 
 struct CallAppHelpView: View {
+    var deviceName = "ClearMic Virtual Mic"
     var dismiss: () -> Void
 
     private let steps: [(String, String)] = [
@@ -218,7 +220,7 @@ struct CallAppHelpView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Choose ClearMic in your call app").font(.title3.weight(.semibold))
-            Text("Pick **ClearMic Virtual Mic** as the microphone. Leave the speaker set to your headphones or speakers, and leave ClearMic running during the call.")
+            Text("Pick **\(deviceName)** as the microphone. Leave the speaker set to your headphones or speakers, and leave ClearMic running during the call.")
                 .fixedSize(horizontal: false, vertical: true)
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
                 ForEach(steps, id: \.0) { app, path in

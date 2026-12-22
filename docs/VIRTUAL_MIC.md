@@ -32,13 +32,11 @@ Scripts/uninstall-driver.sh   # removes it again, restarts coreaudiod
 Both prompt before doing anything and use `sudo` only for the copy, `chown root:wheel`, `chmod go-w`, and `killall coreaudiod`. `--yes` skips the prompt. In the packaged release folder the same steps are double-clickable scripts: **Install Virtual Mic.command** and **Uninstall Virtual Mic.command**.
 
 - ClearMic.app never downloads anything. The driver is embedded in the app bundle
-  (`Contents/Resources/ClearMicVirtualMic.driver`, added by `Scripts/build.sh`). When you press **Install…** —
-  or whenever the device is missing and the app has not offered before — it copies the driver into
+  (`Contents/Resources/ClearMicVirtualMic.driver`, added by `Scripts/build.sh`). When you press **Install…** it copies the driver into
   `/Library/Audio/Plug-Ins/HAL`, `chown root:wheel`, `chmod go-w` and `killall coreaudiod` through
   the standard macOS administrator dialog (`osascript -e 'do shell script … with administrator
   privileges with prompt "…"'`), then waits for **ClearMic Virtual Mic** to appear and starts.
-  Cancelling the dialog leaves everything untouched; the dashboard banner then offers **Install
-  Virtual Microphone…**, **How…** and **Check Again**.
+  Cancelling the dialog leaves everything untouched.
 - BlackHole 2ch keeps working as a fallback if it is already installed; ClearMic prefers its own driver when both exist (`DeviceSelection.virtualOutput`).
 - Uninstalling is `sudo rm -rf` of one directory plus a `coreaudiod` restart; there are no launch agents, daemons, kernel extensions, or receipts.
 
@@ -67,4 +65,3 @@ Track these in [`HARDWARE_CHECKLIST.md`](HARDWARE_CHECKLIST.md). If the driver f
 1. `Scripts/uninstall-driver.sh` (or Uninstall Virtual Mic.command).
 2. Drag `ClearMic.app` to the Trash.
 3. Optionally remove `~/Library/Preferences/com.clearmic.ClearMic.plist` (settings) — ClearMic writes nothing else outside its sandbox-free preferences and the app bundle.
-   The one-time flag `clearmic.driverAutoInstallOffered` lives in that plist (it stops the automatic admin prompt from reappearing after you cancel it; the dashboard button still works).

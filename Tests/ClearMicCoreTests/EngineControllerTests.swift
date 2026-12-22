@@ -35,6 +35,9 @@ final class FakeBackend: AudioBackend {
         calls.append(StartCall(handle: engineHandle, microphone: microphone, virtualOutput: virtualOutput))
         if let errorToThrow { throw errorToThrow }
         let e = FakeRunningEngine()
+        // Like the real engine, report the rates it was opened at.
+        e.metricsValue.captureRate = microphone.nominalSampleRate
+        e.metricsValue.outputRate = virtualOutput.nominalSampleRate
         created.append(e)
         return e
     }
@@ -303,8 +306,6 @@ final class EngineControllerTests: XCTestCase {
         h.controller.start()
         await settle()
         guard let engine = h.backend.created.first else { return XCTFail("no engine") }
-        engine.metricsValue.captureRate = 48000
-        engine.metricsValue.outputRate = 48000
         h.controller.handleDevicesChanged()
         await settle()
         XCTAssertEqual(h.backend.calls.count, 1)
@@ -387,6 +388,27 @@ final class EngineControllerTests: XCTestCase {
         XCTAssertEqual(h.backend.created.first?.stopCount, 1)
         XCTAssertEqual(h.backend.calls.last?.microphone.id, 42)
         XCTAssertEqual(h.controller.state, .running)
+    }
+
+    func testChoosingAnotherMicrophoneEndsTheWaitForAMissingOne() async {
+        let h = makeHarness(devices: [mic("USB", id: 2), blackHole()],
+                            policy: ReconnectPolicy(maxAttempts: 0, baseDelay: 0.01, maxDelay: 0.01))
+        h.settings.microphoneUID = "Gone"
+        h.controller.start()
+        h.settings.microphoneUID = "USB"
+        await settle(50)
+        XCTAssertEqual(h.controller.state, .running)
+    }
+
+    func testAMicrophoneThatChangesRateWhenOpenedIsNotReopened() async {
+        let h = makeHarness()
+        h.controller.start()
+        await settle()
+        h.backend.created.first?.metricsValue.captureRate = 24000
+        h.devices.value = [mic(rate: 24000), blackHole()]
+        h.controller.handleDevicesChanged()
+        await settle()
+        XCTAssertEqual(h.backend.calls.count, 1)
     }
 
     func testChoosingAnotherMicrophoneWhileRunningSwitchesToIt() async {

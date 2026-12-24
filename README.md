@@ -4,7 +4,7 @@
 
 SwiftUI app + Swift core + C real-time DSP (RNNoise, VAD-based gates, transient suppressor, leveler, limiter) + ClearMic's own virtual microphone driver. No Electron, no web UI, no cloud, no telemetry, no recordings on disk by default.
 
-**Website:** <https://macforgehq.github.io/ClearMic/> — plain HTML, CSS and vanilla JS in [`site/`](site/), published by GitHub Pages on every push to `main` ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). No framework, no build step, no external requests. To preview locally, open `site/index.html` or run `python3 -m http.server 8000 --directory site`. What each image and audio clip is, and how it was made: [`site/assets/README.md`](site/assets/README.md).
+**Website:** <https://macshed.github.io/ClearMic/> — plain HTML, CSS and vanilla JS in [`site/`](site/), published by GitHub Pages on every push to `main` ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). No framework, no build step, no external requests. To preview locally, open `site/index.html` or run `python3 -m http.server 8000 --directory site`. What each image and audio clip is, and how it was made: [`site/assets/README.md`](site/assets/README.md).
 
 ---
 

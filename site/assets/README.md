@@ -17,7 +17,7 @@ python3 -m http.server 8000
 
 | File | Size | What it is | How it was made |
 |---|---|---|---|
-| `app-light.png`, `app-dark.png` | 880×694 | The main window, light and dark. | The real SwiftUI view rendered offscreen with a stand-in engine and device names. Not a screen capture. |
+| `app-light.png`, `app-dark.png` | 880×694 | The main window, light and dark — also the no-JS fallback for the interactive hero reproduction. | The real SwiftUI view rendered offscreen with a stand-in engine and device names. Not a screen capture. |
 | `favicon.svg` | 64 unit viewBox | Two rounded bars in `--accent` (the wordmark glyph). | Hand-written SVG. |
 | `favicon.png`, `apple-touch-icon.png` | 64×64, 180×180 | Raster copies of the same two-bar mark. | Generated from the same geometry with Pillow. |
 | `og.png` | 1200×630, ~166 KB | Typographic Open Graph card: headline, version, and the real typing-fixture peaks (original in grey, Balanced output in green). | Pillow; the curves are drawn from the same engine data as the hero signal band. No screenshot. |
@@ -32,6 +32,27 @@ python3 -m http.server 8000
 
 No real room, microphone or voice recording is used anywhere on the site. The page copy states
 this next to the studio and in the Measured section. Do not reword it into "recorded in one take".
+
+## Hero app reproduction (`#app-demo`)
+
+The hero carries a working reproduction of the 0.4.0 app window (flat markup in `index.html`,
+wired in `app.js`), not a screenshot:
+
+- **Real in the reproduction:** the on/off switch (= Play/Pause of the shared `<audio>` pair),
+  the four Noise removal buttons (they switch `#audio-b` to that strength's render), Mute
+  (silences both clips) and the two bars (drawn from each clip's `peaks` at the playhead).
+  It shares the studio's state, so the studio's fixture buttons choose the clip and its
+  Listening to switch chooses Original / With ClearMic. Turning the switch on while the studio
+  is on Original flips the shared side to With ClearMic so "on" always plays the enhanced voice.
+- **Picture only / notes:** the microphone row is static text (the demo has one mic);
+  Show Me How…, Test My Voice… and Settings open a short note in `#app-toast` saying what the
+  real app does. Test My Voice… is disabled while the switch is off, like in the app.
+- **Headline and detail lines** copy the app's own strings: "ClearMic is on" / "Muted" /
+  "ClearMic is off", the sublines, and `ProcessingProfile.detail` (same text as `PROFILE_USES`
+  in `app.js` — keep the two in step if the app copy changes).
+- **Fallback:** `#app-demo` and `#app-cap-demo` start `hidden`; they are revealed only after the
+  shared audio initialises. Without JavaScript / with `tracks.js` blocked, the static
+  `app-light.png` / `app-dark.png` in `#app-fallback` and the static caption stay on screen.
 
 ## Design system and motion notes
 

@@ -4,6 +4,9 @@ All notable changes to ClearMic. Format loosely follows Keep a Changelog; versio
 
 ## [Unreleased]
 
+### Added
+- **The hero window is interactive again** (`site/`), now matching the 0.4.0 one-window layout: the switch plays/pauses the real rendered clip, the four **Noise removal** buttons switch the render (Light, Balanced, Strong, Typing), **Mute** silences it, and the **Your mic** / **Call hears** bars are drawn from each clip's peak envelope. It shares the audio elements and state with the `#hear` studio below (its fixture buttons choose the clip, its Listening to switch chooses Original or With ClearMic). Show Me How…, Test My Voice… and Settings only show a note here; the static `app-light.png` / `app-dark.png` remains the no-JS fallback.
+
 ### Changed
 - **Website rebuilt on a generated design system** (ui-ux-pro-max skill; `design-system/clearmic/MASTER.md` + `tokens.css`): Flat Design — no shadows, gradients or blur — on a pale-teal paper with dark teal ink, teal states and a single orange call to action. Two-column Swiss section heads, the app window framed with a title bar, 2px rule markers on the problem points, flat profile cards, a dark terminal-style build block, a bold outlined beta panel and a slimmer FAQ; fully fluid from 375 px. Accessibility pass: every text pair measured ≥ 4.5:1 in light and dark, visible 3 px focus ring, hover effects gated to fine pointers, press feedback, and all motion removed under `prefers-reduced-motion`. Deviations from the generated spec, on purpose: system font stack instead of the Inter webfont (no external requests), and the orange token is the CTA while teal stays the brand/state colour.
 

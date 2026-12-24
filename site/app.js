@@ -99,10 +99,11 @@
 
   const PROFILES = ['natural', 'balanced', 'maximum', 'teaching'];
   const PROFILE_NAMES = { natural: 'Light', balanced: 'Balanced', maximum: 'Strong', teaching: 'Typing' };
+  // Same detail lines the app shows under the noise-removal picker (ProcessingConfig.detail).
   const PROFILE_USES = {
-    natural: 'Gentle; keeps some of the room.',
+    natural: "Gentle. Keeps some of the room's sound.",
     balanced: 'Good for most calls.',
-    maximum: 'Removes the most noise.',
+    maximum: 'Removes the most noise. Can soften a quiet voice.',
     teaching: 'For typing while you talk.',
   };
   const NO_PLAYBACK = 'This browser cannot decode the M4A (AAC) clips, so playback is off here. The waveforms above are still drawn from the real engine output; Safari and Chrome on macOS play the files in assets/audio/.';
@@ -128,6 +129,7 @@
   let raf = 0;
   let loadToken = 0;
   let profileToken = 0;
+  let demoMuted = false;
 
   const source = () => data.sources.find((s) => s.id === state.source) || data.sources[0];
   const trackOf = (src, key) => {
@@ -259,6 +261,7 @@
     studio.dataset.source = src.id;
     studio.dataset.profile = state.profile;
     studio.dataset.side = state.side;
+    if (demoReady) syncDemo();
   };
 
   /* ---------- playback ---------- */
@@ -268,10 +271,11 @@
     if (playLabel) playLabel.textContent = playing ? 'Pause' : 'Play';
     if (playIcon) playIcon.textContent = playing ? '❚❚' : '▶';
     studio.dataset.playing = playing ? 'true' : 'false';
+    if (demoReady) syncDemo();
   };
   const applyMutes = () => {
-    audioA.muted = state.side !== 'a';
-    audioB.muted = state.side !== 'b';
+    audioA.muted = demoMuted || state.side !== 'a';
+    audioB.muted = demoMuted || state.side !== 'b';
   };
 
   const stopClock = () => {
@@ -289,6 +293,7 @@
     if (seek && !seek.disabled) seek.value = String(t);
     if (seek) seek.setAttribute('aria-valuetext', fmt(t) + ' of ' + fmt(dur));
     if (timeNow) timeNow.textContent = fmt(t);
+    if (demoReady) demoTick(t);
     if (!audioB.paused && Math.abs((audioB.currentTime || 0) - t) > 0.15) {
       try { audioB.currentTime = t; } catch (err) { /* not seekable yet */ }
     }
@@ -493,6 +498,152 @@
     });
   }
 
+  /* ---------- hero app reproduction (#app-demo) ----------
+     A picture of the ClearMic window wired to the same two audio elements as the studio.
+     The switch plays/pauses, the noise-removal tabs switch the real render, Mute silences
+     it, and the two bars are drawn from each clip's peak envelope. Controls that only exist
+     in the app explain themselves in a note instead of pretending. */
+  const appEl = $('app-demo');
+  const appFallback = $('app-fallback');
+  const appCapStatic = $('app-cap-static');
+  const appCapDemo = $('app-cap-demo');
+  const appHeadline = $('app-headline');
+  const appSub = $('app-sub');
+  const appPower = $('app-power');
+  const appStrength = $('app-strength');
+  const appHint = $('app-hint');
+  const appMicBar = $('app-mic-bar');
+  const appCallBar = $('app-call-bar');
+  const appMute = $('app-mute');
+  const appMuteLabel = $('app-mute-label');
+  const appTest = $('app-test');
+  const appSettings = $('app-settings');
+  const appHow = $('app-how');
+  const appToast = $('app-toast');
+  const APP_NOTES = {
+    how: 'Show Me How… is in the app: it shows where to pick ClearMic Virtual Mic in Zoom, Meet or Teams. This is the browser reproduction, so it can only show this note.',
+    test: 'Test My Voice… is in the app: it records a few seconds and plays the original against the enhanced take, in memory. The browser reproduction has no microphone, so it cannot record.',
+    settings: 'Settings is in the app: microphone, launch at login, mute hotkey, and installing or removing the virtual microphone. This is the browser reproduction.',
+  };
+  let demoReady = false;
+  let demoToastTimer = 0;
+
+  const showAppNote = (key) => {
+    if (!appToast) return;
+    const text = APP_NOTES[key];
+    if (!text) return;
+    appToast.textContent = text;
+    appToast.hidden = false;
+    if (demoToastTimer) clearTimeout(demoToastTimer);
+    demoToastTimer = setTimeout(() => { appToast.hidden = true; }, 9000);
+  };
+
+  const appLevel = (track, t) => {
+    const peaks = (track && track.peaks) || [];
+    if (!isPlaying() || !peaks.length) return 0;
+    const dur = state.duration || 1;
+    const idx = Math.max(0, Math.min(peaks.length - 1, Math.floor((t / dur) * peaks.length)));
+    let v = 0;
+    for (let i = Math.max(0, idx - 2); i <= Math.min(peaks.length - 1, idx + 2); i++) {
+      v = Math.max(v, Number(peaks[i]) || 0);
+    }
+    return Math.max(0, Math.min(1, v / 99));
+  };
+
+  const demoTick = (t) => {
+    if (!demoReady) return;
+    const src = source();
+    const orig = trackOf(src, 'original');
+    const enh = trackOf(src, state.profile);
+    const audible = state.side === 'a' ? orig : enh;
+    if (appMicBar) appMicBar.style.width = (appLevel(orig, t) * 100).toFixed(1) + '%';
+    if (appCallBar) appCallBar.style.width = (demoMuted ? 0 : appLevel(audible, t) * 100).toFixed(1) + '%';
+  };
+
+  const syncDemo = () => {
+    if (!demoReady) return;
+    const playing = isPlaying();
+    const muted = demoMuted;
+    appEl.dataset.on = playing ? 'true' : 'false';
+    appEl.dataset.muted = String(muted);
+    appEl.dataset.profile = state.profile;
+    if (appPower) {
+      appPower.setAttribute('aria-checked', String(playing));
+      appPower.disabled = state.noPlayback;
+    }
+    if (appHeadline) appHeadline.textContent = playing ? (muted ? 'Muted' : 'ClearMic is on') : 'ClearMic is off';
+    if (appSub) {
+      appSub.textContent = playing
+        ? (muted ? 'Callers hear nothing until you unmute.' : 'Callers hear your voice with the noise turned down.')
+        : 'Noise is not being removed.';
+    }
+    if (appStrength) {
+      const btns = appStrength.querySelectorAll('button[data-profile]');
+      for (let i = 0; i < btns.length; i++) {
+        btns[i].setAttribute('aria-pressed', String(btns[i].getAttribute('data-profile') === state.profile));
+      }
+    }
+    if (appHint) appHint.textContent = PROFILE_USES[state.profile] || '';
+    if (appMute) appMute.setAttribute('aria-pressed', String(muted));
+    if (appMuteLabel) appMuteLabel.textContent = muted ? 'Unmute' : 'Mute';
+    if (appTest) appTest.disabled = !playing;
+    demoTick(audioA.currentTime || 0);
+  };
+
+  const initDemo = () => {
+    if (!appEl || demoReady) return;
+    demoReady = true;
+    if (appFallback) appFallback.hidden = true;
+    if (appCapStatic) appCapStatic.hidden = true;
+    if (appCapDemo) appCapDemo.hidden = false;
+    appEl.hidden = false;
+
+    if (appPower) {
+      appPower.addEventListener('click', () => {
+        if (state.noPlayback) return;
+        if (audioA.paused || audioA.ended) {
+          if (audioA.ended) {
+            try { audioA.currentTime = 0; audioB.currentTime = 0; } catch (err) { /* ignore */ }
+          }
+          // Switching ClearMic on in the window means hearing the enhanced voice.
+          if (state.side !== 'b') {
+            state.side = 'b';
+            applyMutes();
+            syncUI();
+          }
+          playBoth();
+        } else {
+          pauseBoth();
+        }
+        syncDemo();
+      });
+    }
+
+    if (appStrength) {
+      appStrength.addEventListener('click', (e) => {
+        const btn = e.target.closest ? e.target.closest('button[data-profile]') : null;
+        if (!btn) return;
+        const next = btn.getAttribute('data-profile');
+        if (PROFILES.indexOf(next) === -1 || next === state.profile) return;
+        setProfile(next);
+      });
+    }
+
+    if (appMute) {
+      appMute.addEventListener('click', () => {
+        demoMuted = !demoMuted;
+        applyMutes();
+        syncDemo();
+      });
+    }
+
+    if (appHow) appHow.addEventListener('click', () => showAppNote('how'));
+    if (appTest) appTest.addEventListener('click', () => showAppNote('test'));
+    if (appSettings) appSettings.addEventListener('click', () => showAppNote('settings'));
+
+    syncDemo();
+  };
+
   /* ---------- init ---------- */
   const init = () => {
     const src = source();
@@ -545,6 +696,7 @@
       if (dark.addEventListener) dark.addEventListener('change', redraw);
       else if (dark.addListener) dark.addListener(redraw);
     }
+    initDemo();
   };
   init();
 })();

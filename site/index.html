@@ -87,7 +87,65 @@
             <p class="meta">0.4.0-beta.1 · macOS 13 or later · Apple silicon &amp; Intel</p>
           </div>
           <div class="hero__shot">
-            <figure class="window">
+            <div class="window app" id="app-demo" data-on="false" data-muted="false" data-profile="balanced" hidden>
+              <div class="window__bar" aria-hidden="true">
+                <span class="window__dots"><i></i><i></i><i></i></span>
+                <span class="window__title">ClearMic</span>
+                <span class="window__ver">0.4.0-beta.1</span>
+              </div>
+              <div class="app__body">
+                <div class="app__head">
+                  <div>
+                    <p class="app__headline" id="app-headline">ClearMic is off</p>
+                    <p class="app__sub" id="app-sub">Noise is not being removed.</p>
+                  </div>
+                  <button class="switch" id="app-power" type="button" role="switch" aria-checked="false" aria-label="ClearMic noise removal"><span class="switch__knob" aria-hidden="true"></span></button>
+                </div>
+
+                <div class="app__row">
+                  <span class="app__label">Microphone</span>
+                  <span class="app__pick">MacBook Air Microphone</span>
+                </div>
+
+                <div class="app__row">
+                  <span class="app__label" id="app-strength-label">Noise removal</span>
+                  <div class="app__seg" id="app-strength" role="group" aria-labelledby="app-strength-label">
+                    <button type="button" data-profile="natural" aria-pressed="false">Light</button>
+                    <button type="button" data-profile="balanced" aria-pressed="true">Balanced</button>
+                    <button type="button" data-profile="maximum" aria-pressed="false">Strong</button>
+                    <button type="button" data-profile="teaching" aria-pressed="false">Typing</button>
+                  </div>
+                </div>
+                <p class="app__hint" id="app-hint">Good for most calls.</p>
+
+                <div class="app__levels" aria-hidden="true">
+                  <div class="app__level"><span class="app__lvl">Your mic</span><span class="app__track"><i id="app-mic-bar"></i></span></div>
+                  <div class="app__level"><span class="app__lvl">Call hears</span><span class="app__track"><i id="app-call-bar"></i></span></div>
+                </div>
+
+                <div class="app__help">
+                  <p>In Zoom, Meet or Teams, choose <strong>ClearMic Virtual Mic</strong> as your microphone.</p>
+                  <button class="app__btn app__btn--small" id="app-how" type="button">Show Me How…</button>
+                </div>
+
+                <div class="app__foot">
+                  <button class="app__btn app__mute" id="app-mute" type="button" aria-pressed="false">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path class="icon__slash" d="M4 3l16 18"/></svg>
+                    <span id="app-mute-label">Mute</span>
+                  </button>
+                  <button class="app__btn" id="app-test" type="button" disabled>Test My Voice…</button>
+                  <span class="app__spacer"></span>
+                  <button class="app__btn" id="app-settings" type="button">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h8M16 7h4M4 12h2M10 12h10M4 17h10M18 17h2"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+                    Settings
+                  </button>
+                </div>
+
+                <p class="app__toast" id="app-toast" role="status" aria-live="polite" hidden></p>
+              </div>
+            </div>
+
+            <figure class="window" id="app-fallback">
               <div class="window__bar" aria-hidden="true">
                 <span class="window__dots"><i></i><i></i><i></i></span>
                 <span class="window__title">ClearMic</span>
@@ -98,7 +156,9 @@
                 <img src="assets/app-light.png" width="880" height="694" alt="The ClearMic window: an on/off switch reading ClearMic is on, a microphone menu, four noise removal choices (Light, Balanced, Strong, Typing), level bars for your mic and what the call hears, and the hint to choose ClearMic Virtual Mic in your call app.">
               </picture>
             </figure>
-            <p class="shot-cap">The whole window: one switch, four noise-removal choices, and two bars showing what your mic picks up and what the call hears.</p>
+
+            <p class="shot-cap" id="app-cap-static">The whole window: one switch, four noise-removal choices, and two bars showing what your mic picks up and what the call hears.</p>
+            <p class="shot-cap" id="app-cap-demo" hidden>A working reproduction of the window, not the app. The switch plays the real render for the noise removal you pick; Mute silences it, and the bars follow each clip’s peak envelope. Playback is shared with the studio below (its fixtures pick the clip, its “Listening to” switch picks Original or With ClearMic); Show Me How…, Test My Voice… and Settings only show a note here.</p>
           </div>
         </div>
       </div>

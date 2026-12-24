@@ -33,28 +33,41 @@ python3 -m http.server 8000
 No real room, microphone or voice recording is used anywhere on the site. The page copy states
 this next to the studio and in the Measured section. Do not reword it into "recorded in one take".
 
-## Design and motion notes
+## Design system and motion notes
 
-The site follows the motion rules in the `emil-design-eng` skill; the parts a future edit is most
-likely to break:
+The page is built on the design system the `ui-ux-pro-max` skill generated for this project:
+`design-system/clearmic/MASTER.md` (plus `tokens.css` / `tokens.json`). Read it before changing
+colours, type or section order.
 
-- **Easing and durations** live in `:root` (`--ease-out`, `--ease-in-out`, `--ease`). UI feedback is
-  120–200 ms; section entrances are 420 ms; the signal-band draw-in is 1.1 s. No `ease-in`, no
-  `transition: all`.
-- **Press feedback** is `transform: scale(0.97)` on `:active` for buttons, segmented controls and nothing else. Hover effects are wrapped in `@media (hover: hover) and (pointer: fine)`.
-- **Entrances** are one per block: `.reveal` fades and lifts a container; `.reveal--stagger` (the
-  points, profile, stat, privacy and FAQ lists) cascades its direct children with
-  `transition-delay: calc(var(--i) * 45ms)`, and `app.js` sets `--i` (capped at 5).
-  Both also get `is-in` from the IntersectionObserver in `app.js`; without JavaScript the inline
-  `<script>` that adds `.js` is the only gate, and `.js` is what hides them.
-- **Reduced motion**: everything that moves is either inside
-  `@media (prefers-reduced-motion: no-preference)` (reveals, signal band, mobile menu) or
-  neutralised at the bottom of `styles.css`. Colour fades stay.
-- **FAQ**: items animate with `::details-content` + `interpolate-size: allow-keywords`; browsers
-  that lack either simply open instantly. The `+` marker rotates 45° instead of swapping glyphs.
-- **Header**: translucent (`backdrop-filter`) and gains its hairline through `.is-scrolled`, set by
-  a passive scroll listener in `app.js`.
-- **Studio panels**: `#studio[data-side]` marks the audible panel (accent border and dot halo);
+- **Style: Flat Design.** No shadows, no gradients, no blur. Surfaces are flat fills separated by
+  1px `--line` rules; the one 2px `--ink` border is the beta call-to-action panel.
+- **Palette (Productivity Tool, teal focus + orange action).** Light: paper `#F0FDFA`, surface
+  `#FFFFFF`, ink `#123B37`, muted `#475569`, line `#BFE3DD`, teal `#0D9488` (fills/states),
+  teal text `#0B6B61`, CTA `#EA580C`. Dark tokens swap in `@media (prefers-color-scheme: dark)`.
+  On teal fills the label is near-black (`--on-accent`), never white: `#0D9488` + white is 3.7:1,
+  + `#02110F` is 5.2:1. Every text pair in both themes was measured at ≥ 4.5:1.
+- **Typography:** system stack (`-apple-system …`, SF Pro on macOS) stands in for the suggested
+  Inter webfont, because the site makes no external requests. Mono (`ui-monospace`) carries
+  eyebrows, labels, data and the signal-chain list.
+- **Type scale / spacing:** fluid `clamp()` sizes on h1/h2/lead; 4/8 rhythm for gaps and padding
+  (`--gutter`, band padding `clamp(4rem, 7.5vw, 7.5rem)`); content width `--wrap: 1120px`.
+- **Section heads:** `.sec-head` is a two-column grid (eyebrow left, heading + lead right) on
+  desktop and stacks under 920px. Alternate bands use `--surface-2` instead of borders.
+- **Motion:** custom easing tokens (`--ease-out`, `--ease-in-out`, `--ease`). UI transitions are
+  140–200 ms and never `transition: all`; press feedback is `scale(0.97)` on `:active`; hover
+  effects sit behind `@media (hover: hover) and (pointer: fine)`.
+- **Entrances:** one per block — `.reveal` fades and lifts 12px (380 ms); `.reveal--stagger`
+  (points, profiles, stats, privacy, FAQ) cascades its children with
+  `transition-delay: calc(var(--i) * 40ms)` and `app.js` sets `--i` (capped at 5); the hero signal
+  band draws in with `clip-path` (1.1 s). The inline script adds `.js`; without JS none of the
+  hidden start states apply.
+- **Reduced motion:** everything that moves is inside `@media (prefers-reduced-motion: no-preference)`
+  or neutralised in the reduce block at the end of `styles.css`. Colour fades stay.
+- **FAQ:** `::details-content` + `interpolate-size: allow-keywords` animates the height where
+  supported (300 ms opening, 200 ms closing); older browsers simply open. The `+` marker rotates 45°.
+- **Header:** sticky flat paper with a hairline that appears through `.is-scrolled` (passive scroll
+  listener in `app.js`). Mobile menu opens via `.is-open` and `@starting-style`.
+- **Studio panels:** `#studio[data-side]` marks the audible panel (teal border + solid dot);
   `app.js` sets that attribute in `syncUI` alongside the Original / With ClearMic switch.
 
 ## Replacing or adding media
